@@ -359,7 +359,7 @@
       <input type="file" id="jsonImportInput" accept=".json,application/json" class="hidden" onchange="handleImportJSON(event)" />
 
       <!-- Dynamic Views Container -->
-      <main class="flex-1 w-full max-w-6xl mx-auto p-4 sm:p-6 lg:p-8">
+      <main class="flex-1 w-full max-w-[1400px] mx-auto p-4 sm:p-6 lg:p-8">
 
         <!-- One-time SQL Setup Banner (Only shown if planner_accounts table/RPC is missing on Supabase) -->
         <div id="sbTableMissingBanner" class="hidden mb-6 p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -525,13 +525,28 @@
 
         <!-- ==================== VIEW 2: WEEKLY TIMETABLE (THỜI KHÓA BIỂU) ==================== -->
         <section id="view-timetable" class="view-section hidden space-y-5">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h2 class="text-xl sm:text-2xl font-bold tracking-tight">Thời khóa biểu tuần</h2>
+          <!-- Header & Controls -->
+          <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+            <div class="space-y-1">
+              <div class="flex flex-wrap items-center gap-2.5">
+                <h2 class="text-xl sm:text-2xl font-bold tracking-tight">Thời khóa biểu tuần</h2>
+                <span id="timetableWeekSummary" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20"></span>
+              </div>
               <p class="text-sm text-slate-500 dark:text-slate-400">Quản lý lịch học, ca làm việc và khung giờ cố định theo phân loại riêng.</p>
             </div>
-            <div class="flex items-center gap-2 self-start sm:self-auto">
-              <button onclick="openCategoryModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white dark:bg-white/[0.05] hover:bg-slate-100 dark:hover:bg-white/[0.09] border border-slate-200/80 dark:border-white/[0.08] text-xs font-semibold transition-colors">
+            <div class="flex flex-wrap items-center gap-2 self-start xl:self-auto">
+              <!-- Desktop View Mode Switcher: Theo buổi / Lưới giờ -->
+              <div class="hidden lg:inline-flex items-center bg-slate-200/70 dark:bg-white/[0.05] border border-slate-200/80 dark:border-white/[0.07] p-1 rounded-xl">
+                <button id="btnTimetableSessions" onclick="setTimetableDesktopMode('sessions')" class="px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all">
+                  <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
+                  <span>Theo buổi</span>
+                </button>
+                <button id="btnTimetableTimeline" onclick="setTimetableDesktopMode('timeline')" class="px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all">
+                  <i data-lucide="calendar-range" class="w-3.5 h-3.5"></i>
+                  <span>Lưới giờ</span>
+                </button>
+              </div>
+              <button onclick="openCategoryModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white dark:bg-white/[0.05] hover:bg-slate-100 dark:hover:bg-white/[0.09] border border-slate-200/80 dark:border-white/[0.08] text-xs font-semibold transition-colors shadow-sm dark:shadow-none">
                 <i data-lucide="tag" class="w-3.5 h-3.5"></i>
                 <span>Phân loại</span>
               </button>
@@ -542,8 +557,10 @@
             </div>
           </div>
 
-          <!-- Category Filter Pills -->
-          <div id="timetableCategoryFilters" class="flex flex-wrap items-center gap-2"></div>
+          <!-- Category Filter Bar -->
+          <div class="bg-white/85 dark:bg-[#0f1626]/75 backdrop-blur-md border border-slate-200/80 dark:border-white/[0.07] rounded-2xl p-2.5 shadow-sm dark:shadow-none">
+            <div id="timetableCategoryFilters" class="flex flex-wrap items-center gap-1.5"></div>
+          </div>
 
           <!-- Mobile Day Selector Strip -->
           <div id="mobileDaySelector" class="grid grid-cols-7 gap-1.5 lg:hidden bg-white/90 dark:bg-[#0f1626]/85 border border-slate-200/80 dark:border-white/[0.07] p-1.5 rounded-2xl"></div>
@@ -551,8 +568,8 @@
           <!-- Mobile Single-Day Schedule View -->
           <div id="timetableMobileContent" class="lg:hidden space-y-4"></div>
 
-          <!-- Desktop 7-Column Weekly Grid -->
-          <div id="timetableDesktopGrid" class="hidden lg:grid lg:grid-cols-7 gap-3 items-start"></div>
+          <!-- Desktop Unified Weekly Calendar Container -->
+          <div id="timetableDesktopGrid" class="hidden lg:block"></div>
         </section>
 
         <!-- ==================== VIEW 3: TASKS & KANBAN (CÔNG VIỆC & DEADLINE) ==================== -->
@@ -832,28 +849,29 @@
           <input type="text" id="schedTitle" required placeholder="VD: Học tiếng Anh, Họp nhóm, Tự học lập trình..." class="w-full bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/50" />
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Thứ trong tuần *</label>
-            <select id="schedDay" onchange="checkScheduleConflict()" class="w-full bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 text-sm focus:outline-none">
-              <option value="1">Thứ 2</option>
-              <option value="2">Thứ 3</option>
-              <option value="3">Thứ 4</option>
-              <option value="4">Thứ 5</option>
-              <option value="5">Thứ 6</option>
-              <option value="6">Thứ 7</option>
-              <option value="0">Chủ nhật</option>
-            </select>
-          </div>
-          <div>
-            <div class="flex items-center justify-between mb-1">
-              <label class="block text-xs font-medium text-slate-500 dark:text-slate-400">Phân loại</label>
-              <button type="button" onclick="openCategoryModal(null, 'schedCategory')" class="text-[11px] font-semibold text-blue-600 dark:text-blue-400 hover:underline">+ Tạo nhanh</button>
+        <!-- Multi-day Batch Selector -->
+        <div>
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400">Thứ trong tuần *</label>
+            <div id="schedDayPresets" class="flex flex-wrap items-center gap-1">
+              <button type="button" onclick="applyScheduleDayPreset([1,2,3,4,5])" class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-blue-500/15 hover:text-blue-600 dark:hover:text-blue-400 text-slate-500 dark:text-slate-400 transition-colors">T2–T6</button>
+              <button type="button" onclick="applyScheduleDayPreset([1,3,5])" class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-blue-500/15 hover:text-blue-600 dark:hover:text-blue-400 text-slate-500 dark:text-slate-400 transition-colors">T2-4-6</button>
+              <button type="button" onclick="applyScheduleDayPreset([2,4,6])" class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-blue-500/15 hover:text-blue-600 dark:hover:text-blue-400 text-slate-500 dark:text-slate-400 transition-colors">T3-5-7</button>
+              <button type="button" onclick="applyScheduleDayPreset([1,2,3,4,5,6,0])" class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-blue-500/15 hover:text-blue-600 dark:hover:text-blue-400 text-slate-500 dark:text-slate-400 transition-colors">Cả tuần</button>
             </div>
-            <select id="schedCategory" class="w-full bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 text-sm focus:outline-none">
-              <option value="uncategorized">Chưa phân loại</option>
-            </select>
           </div>
+          <div id="schedDaysPicker" class="grid grid-cols-7 gap-1.5"></div>
+          <p id="schedDaysHint" class="text-[11px] text-slate-400 mt-1.5"></p>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400">Phân loại</label>
+            <button type="button" onclick="openCategoryModal(null, 'schedCategory')" class="text-[11px] font-semibold text-blue-600 dark:text-blue-400 hover:underline">+ Tạo nhanh</button>
+          </div>
+          <select id="schedCategory" class="w-full bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 text-sm focus:outline-none">
+            <option value="uncategorized">Chưa phân loại</option>
+          </select>
         </div>
 
         <div class="grid grid-cols-2 gap-3">
@@ -877,9 +895,15 @@
           <textarea id="schedNotes" rows="2" placeholder="Ghi chú thêm cho buổi học/làm việc..." class="w-full bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2 text-sm focus:outline-none resize-none"></textarea>
         </div>
 
-        <div class="flex items-center justify-end gap-2 pt-2">
-          <button type="button" onclick="closeModal('scheduleModal')" class="px-4 py-2 rounded-xl text-sm font-medium bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700">Hủy</button>
-          <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-500 text-white shadow-sm">Lưu lịch</button>
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+          <button type="button" id="btnDuplicateScheduleMulti" onclick="switchEditToBatchDuplicate()" class="hidden px-3 py-2 rounded-xl text-xs font-semibold bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-500/20 border border-indigo-500/25 transition-colors flex items-center gap-1.5">
+            <i data-lucide="copy-plus" class="w-3.5 h-3.5"></i>
+            <span>Nhân bản sang nhiều ngày</span>
+          </button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button type="button" onclick="closeModal('scheduleModal')" class="px-4 py-2 rounded-xl text-sm font-medium bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700">Hủy</button>
+            <button type="submit" id="btnSaveScheduleSubmit" class="px-5 py-2 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-500 text-white shadow-sm">Lưu lịch</button>
+          </div>
         </div>
       </form>
     </div>
@@ -1129,8 +1153,8 @@
     </div>
   </div>
 
-  <!-- Toast Notification Container -->
-  <div id="toastContainer" class="fixed top-4 right-4 z-[80] flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+  <!-- Toast Notification Container (Bottom-right so it never covers top action buttons) -->
+  <div id="toastContainer" class="fixed bottom-20 md:bottom-5 right-4 z-[80] flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
 
   <!-- ==================== APPLICATION JAVASCRIPT ==================== -->
   <script>
@@ -1380,7 +1404,9 @@ grant execute on function public.planner_save_data(uuid, text, jsonb, text) to a
     // Ephemeral UI & Pomodoro state
     let currentView = 'dashboard';
     let timetableCategoryFilter = 'all';
+    let timetableDesktopMode = 'sessions'; // 'sessions' (Sáng/Chiều/Tối matrix) | 'timeline' (Hourly grid)
     let selectedMobileDay = new Date().getDay();
+    let selectedScheduleDays = [new Date().getDay()];
     let taskViewMode = 'list';
     let taskSmartFilter = 'all';
     let selectedCatColor = PRESET_COLORS[0];
@@ -2106,159 +2132,603 @@ grant execute on function public.planner_save_data(uuid, text, jsonb, text) to a
       renderTimetableView();
     }
 
+    function setTimetableDesktopMode(mode) {
+      timetableDesktopMode = mode === 'timeline' ? 'timeline' : 'sessions';
+      renderTimetableView();
+    }
+
     function selectMobileDay(dayVal) {
       selectedMobileDay = Number(dayVal);
       renderTimetableView();
     }
 
-    function renderTimetableView() {
-      // 1. Category filter pills
-      const filterContainer = document.getElementById('timetableCategoryFilters');
-      const pills = [
-        { id: 'all', name: 'Tất cả', color: '#3b82f6' },
-        ...appState.categories,
-        { id: 'uncategorized', name: 'Chưa phân loại', color: UNCATEGORIZED.color },
+    // Compute calendar Date objects for Monday..Sunday of the current week
+    function getCurrentWeekDatesMap() {
+      const now = new Date();
+      const dayOfWeek = now.getDay(); // 0=CN, 1=T2..6=T7
+      const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+      const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToMonday);
+      const map = {};
+      DAYS_ORDER.forEach((d, idx) => {
+        const dt = new Date(monday);
+        dt.setDate(monday.getDate() + idx);
+        map[d.value] = dt;
+      });
+      return map;
+    }
+
+    function formatShortDate(dt) {
+      return `${String(dt.getDate()).padStart(2, '0')}/${String(dt.getMonth() + 1).padStart(2, '0')}`;
+    }
+
+    // Render a single polished schedule card for the Desktop Sáng/Chiều/Tối matrix
+    function renderDesktopSessionCard(item) {
+      const cat = getCategoryById(item.category);
+      const isLink = item.location && /^https?:\/\//i.test(item.location.trim());
+      const bgTint = hexToRgba(cat.color, 0.08);
+      const borderTint = hexToRgba(cat.color, 0.28);
+
+      return `
+        <div onclick="openScheduleModal('${item.id}')" class="group relative rounded-xl p-2.5 cursor-pointer transition-all duration-150 hover:-translate-y-0.5 hover:shadow-md dark:hover:shadow-black/30" style="background-color: ${bgTint}; border: 1px solid ${borderTint}; border-left: 3.5px solid ${escapeHTML(cat.color)};">
+          <!-- Floating Hover Edit/Delete Actions (never pushes time onto 2 lines) -->
+          <div onclick="event.stopPropagation()" class="absolute top-1.5 right-1.5 flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity bg-white/95 dark:bg-[#0f1626]/95 backdrop-blur-sm border border-slate-200/80 dark:border-white/10 rounded-lg p-0.5 shadow-sm z-10">
+            <button onclick="openScheduleModal('${item.id}')" class="p-1 rounded-md hover:bg-blue-500/15 text-slate-500 hover:text-blue-600 dark:hover:text-blue-400 transition-colors" title="Chỉnh sửa">
+              <i data-lucide="pencil" class="w-3 h-3"></i>
+            </button>
+            <button onclick="confirmDeleteSchedule('${item.id}')" class="p-1 rounded-md hover:bg-rose-500/15 text-slate-500 hover:text-rose-600 dark:hover:text-rose-400 transition-colors" title="Xóa lịch">
+              <i data-lucide="trash-2" class="w-3 h-3"></i>
+            </button>
+          </div>
+
+          <!-- Single-line Non-Wrapping Time Pill -->
+          <div class="flex items-center gap-1.5 mb-1.5">
+            <span class="inline-flex items-center gap-1 font-mono tabular-nums text-[11px] font-bold whitespace-nowrap px-1.5 py-0.5 rounded-md bg-white/80 dark:bg-[#070b14]/65 text-slate-700 dark:text-slate-200 border border-slate-200/60 dark:border-white/[0.07]">
+              ${escapeHTML(item.start)} – ${escapeHTML(item.end)}
+            </span>
+          </div>
+
+          <!-- Title -->
+          <div class="text-[13px] font-bold text-slate-800 dark:text-slate-100 leading-snug line-clamp-2 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+            ${escapeHTML(item.title)}
+          </div>
+
+          <!-- Location / Link -->
+          ${item.location ? `
+            <div class="mt-1.5 flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400 min-w-0">
+              <i data-lucide="${isLink ? 'link-2' : 'map-pin'}" class="w-3 h-3 shrink-0 opacity-75"></i>
+              ${isLink
+                ? `<a href="${escapeHTML(item.location.trim())}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="truncate text-blue-600 dark:text-blue-400 hover:underline font-medium">Mở đường dẫn</a>`
+                : `<span class="truncate">${escapeHTML(item.location)}</span>`
+              }
+            </div>
+          ` : ''}
+
+          <!-- Category Tag -->
+          <div class="mt-2 flex items-center">
+            <span class="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-md max-w-full truncate" style="${getCategoryBadgeStyle(cat.color)}">
+              <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background-color: ${escapeHTML(cat.color)}"></span>
+              <span class="truncate">${escapeHTML(cat.name)}</span>
+            </span>
+          </div>
+        </div>
+      `;
+    }
+
+    // Render Desktop View Mode 1: Unified Sáng / Chiều / Tối Weekly Matrix
+    function renderDesktopSessionsMatrix(filteredSchedules, weekDates, todayDay) {
+      const sessions = [
+        {
+          id: 'morning',
+          label: 'Sáng',
+          range: '05:00 – 11:59',
+          icon: 'sunrise',
+          iconClass: 'text-amber-500 bg-amber-500/12',
+          defaultStart: '07:00',
+          defaultEnd: '09:00',
+          match: (s) => timeToMinutes(s.start) < 12 * 60,
+        },
+        {
+          id: 'afternoon',
+          label: 'Chiều',
+          range: '12:00 – 17:59',
+          icon: 'sun',
+          iconClass: 'text-sky-500 bg-sky-500/12',
+          defaultStart: '13:30',
+          defaultEnd: '15:30',
+          match: (s) => timeToMinutes(s.start) >= 12 * 60 && timeToMinutes(s.start) < 18 * 60,
+        },
+        {
+          id: 'evening',
+          label: 'Tối',
+          range: '18:00 – 23:59',
+          icon: 'moon',
+          iconClass: 'text-indigo-500 bg-indigo-500/12',
+          defaultStart: '18:30',
+          defaultEnd: '20:30',
+          match: (s) => timeToMinutes(s.start) >= 18 * 60,
+        },
       ];
-      filterContainer.innerHTML = pills.map(p => {
-        const active = timetableCategoryFilter === p.id;
+
+      const headerCols = DAYS_ORDER.map(dayObj => {
+        const isToday = dayObj.value === todayDay;
+        const dt = weekDates[dayObj.value];
+        const count = filteredSchedules.filter(s => Number(s.day) === dayObj.value).length;
         return `
-          <button onclick="setTimetableCategoryFilter('${escapeHTML(p.id)}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium border transition-all ${
-            active
-              ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
-              : 'bg-white dark:bg-[#1e293b]/70 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-blue-500/40'
+          <div class="group px-3 py-3.5 border-l border-slate-200/80 dark:border-white/[0.07] flex items-center justify-between gap-1.5 transition-colors ${
+            isToday ? 'bg-blue-500/[0.08] dark:bg-blue-500/[0.12]' : ''
           }">
-            ${p.id !== 'all' ? `<span class="w-2 h-2 rounded-full" style="background-color: ${active ? '#fff' : escapeHTML(p.color)}"></span>` : ''}
-            <span>${escapeHTML(p.name)}</span>
-          </button>
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="text-xs font-bold tracking-tight ${isToday ? 'text-blue-600 dark:text-blue-400' : 'text-slate-800 dark:text-slate-100'}">${dayObj.full}</span>
+                ${isToday ? '<span class="px-1.5 py-0.5 rounded-md bg-blue-600 text-white text-[9px] font-bold uppercase tracking-wider">Hôm nay</span>' : ''}
+              </div>
+              <div class="flex items-center gap-1.5 mt-0.5">
+                <span class="text-[11px] font-mono tabular-nums ${isToday ? 'text-blue-600/80 dark:text-blue-300/80 font-semibold' : 'text-slate-400'}">${formatShortDate(dt)}</span>
+                ${count > 0 ? `<span class="text-[10px] font-mono text-slate-400">• ${count} lịch</span>` : ''}
+              </div>
+            </div>
+            <button onclick="openScheduleModal(null, ${dayObj.value})" class="p-1.5 rounded-lg opacity-60 group-hover:opacity-100 hover:bg-blue-500/15 hover:text-blue-600 dark:hover:text-blue-400 text-slate-400 transition-all shrink-0" title="Thêm lịch cho ${dayObj.full}">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
         `;
       }).join('');
 
+      const rowsHtml = sessions.map(sess => {
+        const dayCells = DAYS_ORDER.map(dayObj => {
+          const isToday = dayObj.value === todayDay;
+          const items = filteredSchedules
+            .filter(s => Number(s.day) === dayObj.value && sess.match(s))
+            .sort((a, b) => timeToMinutes(a.start) - timeToMinutes(b.start));
+
+          return `
+            <div class="group/cell relative p-2.5 border-l border-slate-200/80 dark:border-white/[0.07] min-h-[146px] flex flex-col gap-2 transition-colors ${
+              isToday ? 'bg-blue-500/[0.03] dark:bg-blue-500/[0.05]' : 'hover:bg-slate-50/70 dark:hover:bg-white/[0.015]'
+            }">
+              ${items.map(renderDesktopSessionCard).join('')}
+              <button onclick="openScheduleModal(null, ${dayObj.value}, '${sess.defaultStart}', '${sess.defaultEnd}')" class="${
+                items.length === 0
+                  ? 'm-auto opacity-0 group-hover/cell:opacity-100 px-3 py-2 rounded-xl border border-dashed border-slate-300 dark:border-white/15 text-[11px] font-semibold text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 hover:border-blue-500/40 hover:bg-blue-500/5 transition-all flex items-center gap-1'
+                  : 'mt-auto opacity-0 group-hover/cell:opacity-100 w-full py-1 rounded-lg border border-dashed border-slate-300/80 dark:border-white/10 text-[10px] font-semibold text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 hover:border-blue-500/40 transition-all flex items-center justify-center gap-1'
+              }">
+                <i data-lucide="plus" class="w-3 h-3"></i>
+                <span>Thêm lịch</span>
+              </button>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <div class="grid grid-cols-[96px_repeat(7,minmax(0,1fr))] border-t border-slate-200/80 dark:border-white/[0.07]">
+            <!-- Session Row Label -->
+            <div class="p-3 bg-slate-50/70 dark:bg-white/[0.02] flex flex-col items-center justify-center text-center gap-1.5">
+              <div class="w-8 h-8 rounded-xl ${sess.iconClass} flex items-center justify-center">
+                <i data-lucide="${sess.icon}" class="w-4 h-4"></i>
+              </div>
+              <div class="text-xs font-bold text-slate-700 dark:text-slate-200">${sess.label}</div>
+              <div class="text-[10px] font-mono text-slate-400 leading-tight">${sess.range.split(' – ')[0]}<br/>${sess.range.split(' – ')[1]}</div>
+            </div>
+            ${dayCells}
+          </div>
+        `;
+      }).join('');
+
+      return `
+        <div class="bg-white/95 dark:bg-[#0f1626]/90 backdrop-blur-md border border-slate-200/90 dark:border-white/[0.08] rounded-3xl shadow-sm dark:shadow-xl dark:shadow-black/25 overflow-hidden">
+          <!-- Unified 7-Day Header -->
+          <div class="grid grid-cols-[96px_repeat(7,minmax(0,1fr))] bg-slate-50/90 dark:bg-white/[0.025]">
+            <div class="px-3 py-3.5 flex flex-col items-center justify-center text-center">
+              <span class="text-[10px] font-bold uppercase tracking-widest text-slate-400">Buổi</span>
+              <span class="text-[10px] font-mono text-slate-400 mt-0.5">T2 – CN</span>
+            </div>
+            ${headerCols}
+          </div>
+          <!-- Sáng / Chiều / Tối Rows -->
+          ${rowsHtml}
+        </div>
+      `;
+    }
+
+    // Compute side-by-side column layout for overlapping events in Timeline view
+    function layoutOverlappingDayEvents(items) {
+      const sorted = [...items].sort((a, b) => timeToMinutes(a.start) - timeToMinutes(b.start) || timeToMinutes(b.end) - timeToMinutes(a.end));
+      const placed = [];
+      let cluster = [];
+      let clusterEnd = -1;
+
+      const flushCluster = () => {
+        if (!cluster.length) return;
+        const colEnds = [];
+        cluster.forEach(ev => {
+          const s = timeToMinutes(ev.start);
+          const e = timeToMinutes(ev.end);
+          let col = colEnds.findIndex(endMin => endMin <= s);
+          if (col === -1) {
+            col = colEnds.length;
+            colEnds.push(e);
+          } else {
+            colEnds[col] = e;
+          }
+          ev._col = col;
+        });
+        const totalCols = Math.max(1, colEnds.length);
+        cluster.forEach(ev => {
+          ev._totalCols = totalCols;
+          placed.push(ev);
+        });
+        cluster = [];
+      };
+
+      sorted.forEach(raw => {
+        const ev = { ...raw };
+        const s = timeToMinutes(ev.start);
+        const e = timeToMinutes(ev.end);
+        if (cluster.length && s >= clusterEnd) {
+          flushCluster();
+          clusterEnd = -1;
+        }
+        cluster.push(ev);
+        clusterEnd = Math.max(clusterEnd, e);
+      });
+      flushCluster();
+      return placed;
+    }
+
+    // Render Desktop View Mode 2: Proportional Hourly Calendar Timeline (Google Calendar / Cron style)
+    function renderDesktopHourlyTimeline(filteredSchedules, weekDates, todayDay) {
+      const HOUR_HEIGHT = 60; // px per hour
+      let startHour = 6;
+      let endHour = 22;
+
+      filteredSchedules.forEach(s => {
+        const sH = Math.floor(timeToMinutes(s.start) / 60);
+        const eH = Math.ceil(timeToMinutes(s.end) / 60);
+        if (sH < startHour) startHour = Math.max(0, sH);
+        if (eH > endHour) endHour = Math.min(24, eH);
+      });
+
+      const totalHours = endHour - startHour;
+      const gridHeight = totalHours * HOUR_HEIGHT;
+
+      const now = new Date();
+      const nowMins = now.getHours() * 60 + now.getMinutes();
+      const showNowLine = nowMins >= startHour * 60 && nowMins <= endHour * 60;
+      const nowTopPx = ((nowMins - startHour * 60) / 60) * HOUR_HEIGHT;
+
+      const headerCols = DAYS_ORDER.map(dayObj => {
+        const isToday = dayObj.value === todayDay;
+        const dt = weekDates[dayObj.value];
+        const count = filteredSchedules.filter(s => Number(s.day) === dayObj.value).length;
+        return `
+          <div class="group px-3 py-3 border-l border-slate-200/80 dark:border-white/[0.07] flex items-center justify-between gap-1 ${
+            isToday ? 'bg-blue-500/[0.08] dark:bg-blue-500/[0.12]' : ''
+          }">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="text-xs font-bold ${isToday ? 'text-blue-600 dark:text-blue-400' : 'text-slate-800 dark:text-slate-100'}">${dayObj.full}</span>
+                ${isToday ? '<span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span>' : ''}
+              </div>
+              <div class="text-[11px] font-mono tabular-nums ${isToday ? 'text-blue-600/80 dark:text-blue-300/80 font-semibold' : 'text-slate-400'}">${formatShortDate(dt)}${count ? ` • ${count}` : ''}</div>
+            </div>
+            <button onclick="openScheduleModal(null, ${dayObj.value})" class="p-1 rounded-lg opacity-60 group-hover:opacity-100 hover:bg-blue-500/15 hover:text-blue-600 text-slate-400 transition-all" title="Thêm lịch">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      // Time axis labels (06:00, 07:00, ...)
+      let timeLabelsHtml = '';
+      for (let h = startHour; h < endHour; h++) {
+        const hh = String(h).padStart(2, '0');
+        timeLabelsHtml += `
+          <div class="relative border-t border-slate-200/60 dark:border-white/[0.05] pr-2.5 text-right" style="height: ${HOUR_HEIGHT}px;">
+            <span class="font-mono tabular-nums text-[10px] font-medium text-slate-400 -top-2 relative bg-white dark:bg-[#0f1626] px-1">${hh}:00</span>
+          </div>
+        `;
+      }
+
+      const dayColumnsHtml = DAYS_ORDER.map(dayObj => {
+        const isToday = dayObj.value === todayDay;
+        const dayEvents = layoutOverlappingDayEvents(
+          filteredSchedules.filter(s => Number(s.day) === dayObj.value)
+        );
+
+        let hourSlotsHtml = '';
+        for (let h = startHour; h < endHour; h++) {
+          const sStr = `${String(h).padStart(2, '0')}:00`;
+          const eStr = `${String(Math.min(23, h + 1)).padStart(2, '0')}:30`;
+          hourSlotsHtml += `
+            <div onclick="openScheduleModal(null, ${dayObj.value}, '${sStr}', '${eStr}')" class="border-t border-slate-200/60 dark:border-white/[0.05] hover:bg-blue-500/[0.05] transition-colors cursor-pointer" style="height: ${HOUR_HEIGHT}px;" title="Bấm để thêm lịch lúc ${sStr}"></div>
+          `;
+        }
+
+        const eventsHtml = dayEvents.map(item => {
+          const cat = getCategoryById(item.category);
+          const sMin = timeToMinutes(item.start);
+          const eMin = timeToMinutes(item.end);
+          const durMin = Math.max(25, eMin - sMin);
+          const topPx = ((sMin - startHour * 60) / 60) * HOUR_HEIGHT + 1;
+          const heightPx = Math.max(30, (durMin / 60) * HOUR_HEIGHT - 2);
+          const widthPct = 100 / item._totalCols;
+          const leftPct = item._col * widthPct;
+          const compact = heightPx < 54;
+
+          return `
+            <div onclick="event.stopPropagation(); openScheduleModal('${item.id}')" class="group absolute rounded-xl overflow-hidden cursor-pointer transition-all hover:z-20 hover:shadow-lg dark:hover:shadow-black/40" style="top: ${topPx}px; height: ${heightPx}px; left: calc(${leftPct}% + 3px); width: calc(${widthPct}% - 6px); background-color: ${hexToRgba(cat.color, 0.14)}; border: 1px solid ${hexToRgba(cat.color, 0.35)}; border-left: 3.5px solid ${escapeHTML(cat.color)};">
+              <div class="h-full ${compact ? 'px-2 py-1' : 'px-2.5 py-1.5'} flex flex-col justify-start overflow-hidden">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="font-mono tabular-nums text-[10px] font-bold whitespace-nowrap" style="color: ${escapeHTML(cat.color)}">${escapeHTML(item.start)} – ${escapeHTML(item.end)}</span>
+                  <button onclick="event.stopPropagation(); confirmDeleteSchedule('${item.id}')" class="opacity-0 group-hover:opacity-100 p-0.5 rounded bg-white/80 dark:bg-[#0f1626]/80 text-slate-400 hover:text-rose-500 transition-opacity shrink-0" title="Xóa">
+                    <i data-lucide="trash-2" class="w-3 h-3"></i>
+                  </button>
+                </div>
+                <div class="text-xs font-bold text-slate-800 dark:text-slate-100 leading-tight truncate mt-0.5">${escapeHTML(item.title)}</div>
+                ${!compact && item.location ? `<div class="text-[10px] text-slate-500 dark:text-slate-400 truncate mt-0.5 flex items-center gap-1"><i data-lucide="map-pin" class="w-2.5 h-2.5 shrink-0"></i> ${escapeHTML(item.location)}</div>` : ''}
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        const nowLineHtml = isToday && showNowLine
+          ? `<div class="pointer-events-none absolute left-0 right-0 z-10 flex items-center" style="top: ${nowTopPx}px;"><span class="w-2 h-2 rounded-full bg-rose-500 -ml-1 shadow-sm shadow-rose-500/60"></span><div class="flex-1 h-[2px] bg-rose-500/80"></div></div>`
+          : '';
+
+        return `
+          <div class="relative border-l border-slate-200/80 dark:border-white/[0.07] ${isToday ? 'bg-blue-500/[0.025] dark:bg-blue-500/[0.045]' : ''}" style="height: ${gridHeight}px;">
+            ${hourSlotsHtml}
+            ${eventsHtml}
+            ${nowLineHtml}
+          </div>
+        `;
+      }).join('');
+
+      return `
+        <div class="bg-white/95 dark:bg-[#0f1626]/90 backdrop-blur-md border border-slate-200/90 dark:border-white/[0.08] rounded-3xl shadow-sm dark:shadow-xl dark:shadow-black/25 overflow-hidden">
+          <!-- Sticky Day Header -->
+          <div class="grid grid-cols-[68px_repeat(7,minmax(0,1fr))] bg-slate-50/90 dark:bg-white/[0.025] border-b border-slate-200/80 dark:border-white/[0.07]">
+            <div class="px-2 py-3 flex items-center justify-center">
+              <span class="text-[10px] font-mono font-bold text-slate-400">GMT+7</span>
+            </div>
+            ${headerCols}
+          </div>
+          <!-- Scrollable Hourly Canvas -->
+          <div class="max-h-[680px] overflow-y-auto">
+            <div class="grid grid-cols-[68px_repeat(7,minmax(0,1fr))]">
+              <div class="bg-white/80 dark:bg-[#0f1626]/80">${timeLabelsHtml}</div>
+              ${dayColumnsHtml}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderTimetableView() {
+      // 0. Update Desktop View Switcher button state
+      const isSessions = timetableDesktopMode === 'sessions';
+      const activeModeCls = 'px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all bg-white dark:bg-[#1a243b] text-blue-600 dark:text-blue-400 shadow-sm';
+      const inactiveModeCls = 'px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-all text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200';
+      const btnSess = document.getElementById('btnTimetableSessions');
+      const btnTime = document.getElementById('btnTimetableTimeline');
+      if (btnSess) btnSess.className = isSessions ? activeModeCls : inactiveModeCls;
+      if (btnTime) btnTime.className = !isSessions ? activeModeCls : inactiveModeCls;
+
+      // 1. Category filter pills with item counts
+      const filterContainer = document.getElementById('timetableCategoryFilters');
+      const pills = [
+        { id: 'all', name: 'Tất cả', color: '#3b82f6', count: appState.schedules.length },
+        ...appState.categories.map(c => ({
+          ...c,
+          count: appState.schedules.filter(s => (s.category || 'uncategorized') === c.id).length,
+        })),
+        {
+          id: 'uncategorized',
+          name: 'Chưa phân loại',
+          color: '#64748b',
+          count: appState.schedules.filter(s => !s.category || s.category === 'uncategorized').length,
+        },
+      ];
+
+      if (filterContainer) {
+        filterContainer.innerHTML = pills.map(p => {
+          const active = timetableCategoryFilter === p.id;
+          return `
+            <button onclick="setTimetableCategoryFilter('${p.id}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all border ${
+              active
+                ? 'bg-blue-600 text-white border-blue-600 shadow-sm shadow-blue-600/20'
+                : 'bg-slate-50 dark:bg-[#070b14]/60 text-slate-600 dark:text-slate-300 border-slate-200/80 dark:border-white/[0.07] hover:border-blue-500/40'
+            }">
+              ${p.id !== 'all' ? `<span class="w-2 h-2 rounded-full shrink-0" style="background-color: ${active ? '#ffffff' : escapeHTML(p.color)}"></span>` : ''}
+              <span>${escapeHTML(p.name)}</span>
+              <span class="font-mono text-[10px] px-1.5 py-0.5 rounded-md ${
+                active ? 'bg-white/20 text-white' : 'bg-slate-200/80 dark:bg-white/[0.07] text-slate-500 dark:text-slate-400'
+              }">${p.count}</span>
+            </button>
+          `;
+        }).join('');
+      }
+
+      // 2. Filtered schedules & weekly summary badge
       const filteredSchedules = appState.schedules.filter(s => {
         if (timetableCategoryFilter === 'all') return true;
         return (s.category || 'uncategorized') === timetableCategoryFilter;
       });
 
+      const totalMinutes = filteredSchedules.reduce((sum, s) => {
+        const diff = timeToMinutes(s.end) - timeToMinutes(s.start);
+        return sum + (diff > 0 ? diff : 0);
+      }, 0);
+      const totalHoursText = (totalMinutes / 60).toFixed(1).replace(/\.0$/, '');
+      const summaryEl = document.getElementById('timetableWeekSummary');
+      if (summaryEl) {
+        summaryEl.innerHTML = `<i data-lucide="clock-3" class="w-3 h-3"></i><span>${filteredSchedules.length} buổi • ${totalHoursText} giờ/tuần</span>`;
+      }
+
+      const weekDates = getCurrentWeekDatesMap();
       const todayDay = new Date().getDay();
 
-      // 2. Desktop 7-Column Grid
-      const desktopGrid = document.getElementById('timetableDesktopGrid');
-      desktopGrid.innerHTML = DAYS_ORDER.map(dayObj => {
-        const isToday = dayObj.value === todayDay;
+      // 3. Mobile day selector strip
+      const mobileSelector = document.getElementById('mobileDaySelector');
+      if (mobileSelector) {
+        mobileSelector.innerHTML = DAYS_ORDER.map(dayObj => {
+          const isSelected = Number(selectedMobileDay) === dayObj.value;
+          const isToday = dayObj.value === todayDay;
+          const dt = weekDates[dayObj.value];
+          const count = filteredSchedules.filter(s => Number(s.day) === dayObj.value).length;
+          return `
+            <button onclick="selectMobileDay(${dayObj.value})" class="flex flex-col items-center justify-center py-2 px-1 rounded-xl transition-all ${
+              isSelected
+                ? 'bg-blue-600 text-white shadow-sm shadow-blue-600/25'
+                : isToday
+                  ? 'bg-blue-500/10 text-blue-600 dark:text-blue-400'
+                  : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/[0.05]'
+            }">
+              <span class="text-[11px] font-bold">${dayObj.short}</span>
+              <span class="text-[10px] font-mono tabular-nums mt-0.5 ${isSelected ? 'text-blue-100' : 'text-slate-400'}">${String(dt.getDate()).padStart(2, '0')}</span>
+              <span class="mt-1 w-1.5 h-1.5 rounded-full ${
+                count > 0 ? (isSelected ? 'bg-white' : 'bg-blue-500') : 'bg-transparent'
+              }"></span>
+            </button>
+          `;
+        }).join('');
+      }
+
+      // 4. Mobile single-day schedule grouped by Sáng / Chiều / Tối
+      const mobileContent = document.getElementById('timetableMobileContent');
+      if (mobileContent) {
         const dayItems = filteredSchedules
-          .filter(s => Number(s.day) === dayObj.value)
+          .filter(s => Number(s.day) === Number(selectedMobileDay))
           .sort((a, b) => timeToMinutes(a.start) - timeToMinutes(b.start));
 
-        return `
-          <div class="bg-white dark:bg-[#1e293b]/70 border ${isToday ? 'border-blue-500/60 ring-1 ring-blue-500/20' : 'border-slate-200 dark:border-slate-800'} rounded-2xl p-3 flex flex-col min-h-[260px]">
-            <div class="flex items-center justify-between pb-2.5 mb-2.5 border-b border-slate-200 dark:border-slate-800">
-              <div class="flex items-center gap-1.5">
-                <span class="text-xs font-bold ${isToday ? 'text-blue-600 dark:text-blue-400' : ''}">${dayObj.full}</span>
-                ${isToday ? '<span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span>' : ''}
-              </div>
-              <button onclick="openScheduleModal(null, ${dayObj.value})" class="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-blue-500 transition-colors" title="Thêm lịch cho ${dayObj.full}">
-                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-              </button>
+        const mobileSessions = [
+          { label: 'Buổi sáng', icon: 'sunrise', defaultStart: '07:00', defaultEnd: '09:00', items: dayItems.filter(s => timeToMinutes(s.start) < 12 * 60) },
+          { label: 'Buổi chiều', icon: 'sun', defaultStart: '13:30', defaultEnd: '15:30', items: dayItems.filter(s => timeToMinutes(s.start) >= 12 * 60 && timeToMinutes(s.start) < 18 * 60) },
+          { label: 'Buổi tối', icon: 'moon', defaultStart: '18:30', defaultEnd: '20:30', items: dayItems.filter(s => timeToMinutes(s.start) >= 18 * 60) },
+        ];
+
+        if (dayItems.length === 0) {
+          mobileContent.innerHTML = `
+            <div class="bg-white/90 dark:bg-[#0f1626]/80 border border-dashed border-slate-200 dark:border-white/10 rounded-2xl p-8 text-center">
+              <i data-lucide="calendar-plus" class="w-8 h-8 text-slate-300 dark:text-slate-600 mx-auto mb-2"></i>
+              <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Chưa có lịch trình nào cho ${getDayName(selectedMobileDay)}.</p>
+              <button onclick="openScheduleModal(null, ${selectedMobileDay})" class="mt-3 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold">+ Thêm lịch cho ${getDayName(selectedMobileDay)}</button>
             </div>
-            <div class="space-y-2 flex-1">
-              ${dayItems.length === 0
-                ? '<div class="text-[11px] text-slate-400 dark:text-slate-600 text-center py-8 italic">Trống</div>'
-                : dayItems.map(item => {
-                    const cat = getCategoryById(item.category);
-                    return `
-                      <div class="group relative rounded-xl p-2.5 border bg-slate-50 dark:bg-[#0f172a]/80 border-slate-200 dark:border-slate-800 hover:border-blue-500/50 transition-all" style="border-left: 3px solid ${escapeHTML(cat.color)}">
-                        <div class="flex items-center justify-between gap-1">
-                          <span class="font-mono text-[10px] font-bold text-slate-500 dark:text-slate-400">${escapeHTML(item.start)}-${escapeHTML(item.end)}</span>
-                          <div class="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
-                            <button onclick="openScheduleModal('${item.id}')" class="p-0.5 rounded hover:text-blue-500 text-slate-400" title="Sửa"><i data-lucide="pencil" class="w-3 h-3"></i></button>
-                            <button onclick="confirmDeleteSchedule('${item.id}')" class="p-0.5 rounded hover:text-rose-500 text-slate-400" title="Xóa"><i data-lucide="trash-2" class="w-3 h-3"></i></button>
-                          </div>
-                        </div>
-                        <div onclick="openScheduleModal('${item.id}')" class="cursor-pointer text-xs font-semibold mt-1 leading-snug line-clamp-2">${escapeHTML(item.title)}</div>
-                        ${item.location ? `<div class="text-[10px] text-slate-400 mt-1 truncate">${escapeHTML(item.location)}</div>` : ''}
-                        <div class="mt-1.5">
-                          <span class="inline-block text-[9px] font-semibold px-1.5 py-0.5 rounded max-w-full truncate" style="${getCategoryBadgeStyle(cat.color)}">${escapeHTML(cat.name)}</span>
-                        </div>
-                      </div>
-                    `;
-                  }).join('')
-              }
-            </div>
-          </div>
-        `;
-      }).join('');
-
-      // 3. Mobile Day Selector
-      const mobileStrip = document.getElementById('mobileDaySelector');
-      mobileStrip.innerHTML = DAYS_ORDER.map(dayObj => {
-        const active = Number(selectedMobileDay) === dayObj.value;
-        const isToday = dayObj.value === todayDay;
-        const count = filteredSchedules.filter(s => Number(s.day) === dayObj.value).length;
-        return `
-          <button onclick="selectMobileDay(${dayObj.value})" class="flex flex-col items-center py-2 rounded-xl text-xs font-semibold transition-all ${
-            active
-              ? 'bg-blue-600 text-white shadow-sm'
-              : isToday
-                ? 'bg-blue-500/10 text-blue-600 dark:text-blue-400'
-                : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
-          }">
-            <span>${dayObj.short}</span>
-            <span class="text-[9px] font-mono mt-0.5 opacity-80">${count > 0 ? count : '·'}</span>
-          </button>
-        `;
-      }).join('');
-
-      // 4. Mobile Selected Day Content (grouped Sáng / Chiều / Tối)
-      const mobileContent = document.getElementById('timetableMobileContent');
-      const selectedDayItems = filteredSchedules
-        .filter(s => Number(s.day) === Number(selectedMobileDay))
-        .sort((a, b) => timeToMinutes(a.start) - timeToMinutes(b.start));
-
-      if (selectedDayItems.length === 0) {
-        mobileContent.innerHTML = `
-          <div class="bg-white dark:bg-[#1e293b]/70 border border-dashed border-slate-200 dark:border-slate-800 rounded-2xl p-8 text-center">
-            <p class="text-sm font-medium text-slate-500 dark:text-slate-400">Không có lịch nào vào ${getDayName(selectedMobileDay)}.</p>
-            <button onclick="openScheduleModal(null, ${selectedMobileDay})" class="mt-3 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold">+ Thêm lịch cho ${getDayName(selectedMobileDay)}</button>
-          </div>
-        `;
-      } else {
-        const groups = [
-          { label: 'Buổi Sáng', icon: 'sunrise', items: selectedDayItems.filter(i => timeToMinutes(i.start) < 12 * 60) },
-          { label: 'Buổi Chiều', icon: 'sun', items: selectedDayItems.filter(i => timeToMinutes(i.start) >= 12 * 60 && timeToMinutes(i.start) < 18 * 60) },
-          { label: 'Buổi Tối', icon: 'moon', items: selectedDayItems.filter(i => timeToMinutes(i.start) >= 18 * 60) },
-        ].filter(g => g.items.length > 0);
-
-        mobileContent.innerHTML = groups.map(g => `
-          <div class="space-y-2">
-            <div class="flex items-center gap-1.5 text-xs font-bold text-slate-500 dark:text-slate-400 px-1">
-              <i data-lucide="${g.icon}" class="w-3.5 h-3.5"></i> ${g.label}
-            </div>
-            ${g.items.map(item => {
-              const cat = getCategoryById(item.category);
-              return `
-                <div class="bg-white dark:bg-[#1e293b]/70 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 flex items-start gap-3" style="border-left: 4px solid ${escapeHTML(cat.color)}">
-                  <div class="min-w-0 flex-1">
-                    <div class="flex items-center gap-2 flex-wrap">
-                      <span class="font-mono text-xs font-bold text-blue-600 dark:text-blue-400">${escapeHTML(item.start)} – ${escapeHTML(item.end)}</span>
-                      <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md" style="${getCategoryBadgeStyle(cat.color)}">${escapeHTML(cat.name)}</span>
-                    </div>
-                    <h4 class="text-sm font-bold mt-1">${escapeHTML(item.title)}</h4>
-                    ${item.location ? `<p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">${escapeHTML(item.location)}</p>` : ''}
-                    ${item.notes ? `<p class="text-xs text-slate-400 mt-1">${escapeHTML(item.notes)}</p>` : ''}
-                  </div>
-                  <div class="flex flex-col gap-1 shrink-0">
-                    <button onclick="openScheduleModal('${item.id}')" class="p-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-blue-500"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
-                    <button onclick="confirmDeleteSchedule('${item.id}')" class="p-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-rose-500"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
-                  </div>
+          `;
+        } else {
+          mobileContent.innerHTML = mobileSessions
+            .filter(sec => sec.items.length > 0)
+            .map(sec => `
+              <div class="space-y-2">
+                <div class="flex items-center justify-between px-1">
+                  <span class="text-xs font-bold text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                    <i data-lucide="${sec.icon}" class="w-3.5 h-3.5"></i> ${sec.label}
+                  </span>
+                  <button onclick="openScheduleModal(null, ${selectedMobileDay}, '${sec.defaultStart}', '${sec.defaultEnd}')" class="text-[11px] font-semibold text-blue-600 dark:text-blue-400">+ Thêm</button>
                 </div>
-              `;
-            }).join('')}
-          </div>
-        `).join('');
+                <div class="space-y-2.5">
+                  ${sec.items.map(renderDesktopSessionCard).join('')}
+                </div>
+              </div>
+            `).join('');
+        }
       }
+
+      // 5. Desktop Unified Weekly View (Sessions Matrix or Hourly Timeline)
+      const desktopGrid = document.getElementById('timetableDesktopGrid');
+      if (desktopGrid) {
+        desktopGrid.innerHTML = timetableDesktopMode === 'timeline'
+          ? renderDesktopHourlyTimeline(filteredSchedules, weekDates, todayDay)
+          : renderDesktopSessionsMatrix(filteredSchedules, weekDates, todayDay);
+      }
+
       lucide.createIcons();
     }
 
-    function openScheduleModal(id = null, defaultDay = null) {
+    function renderScheduleDayPicker() {
+      const container = document.getElementById('schedDaysPicker');
+      const hintEl = document.getElementById('schedDaysHint');
+      const presetsEl = document.getElementById('schedDayPresets');
+      const submitBtn = document.getElementById('btnSaveScheduleSubmit');
+      const dupBtn = document.getElementById('btnDuplicateScheduleMulti');
+      const isEditing = Boolean(document.getElementById('schedId').value);
+
+      if (presetsEl) presetsEl.classList.toggle('hidden', isEditing);
+      if (dupBtn) dupBtn.classList.toggle('hidden', !isEditing);
+
+      if (container) {
+        container.innerHTML = DAYS_ORDER.map(dayObj => {
+          const active = selectedScheduleDays.includes(dayObj.value);
+          return `
+            <button type="button" onclick="toggleScheduleDay(${dayObj.value})" class="py-2 rounded-xl text-xs font-bold border transition-all ${
+              active
+                ? 'bg-blue-600 text-white border-blue-600 shadow-sm shadow-blue-600/25'
+                : 'bg-slate-50 dark:bg-[#0f172a] border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-blue-500/50 hover:text-blue-600 dark:hover:text-blue-400'
+            }" title="${dayObj.full}">
+              ${dayObj.short}
+            </button>
+          `;
+        }).join('');
+      }
+
+      if (hintEl) {
+        if (isEditing) {
+          const currentDayLabel = selectedScheduleDays.length ? getDayName(selectedScheduleDays[0]) : '';
+          hintEl.textContent = `Đang chỉnh sửa lịch ngày ${currentDayLabel}. Bấm nút "Nhân bản sang nhiều ngày" bên dưới nếu muốn tạo thêm cho các thứ khác.`;
+        } else if (selectedScheduleDays.length === 0) {
+          hintEl.textContent = 'Chạm chọn 1 hoặc nhiều thứ để tạo hàng loạt lịch giống nhau.';
+        } else if (selectedScheduleDays.length === 1) {
+          hintEl.textContent = `Đang chọn ${getDayName(selectedScheduleDays[0])} — bấm thêm các thứ khác để tạo hàng loạt.`;
+        } else {
+          const labels = DAYS_ORDER.filter(d => selectedScheduleDays.includes(d.value)).map(d => d.short).join(', ');
+          hintEl.textContent = `Đang chọn ${selectedScheduleDays.length} ngày (${labels}) — sẽ tự động tạo ${selectedScheduleDays.length} lịch giống nhau.`;
+        }
+      }
+
+      if (submitBtn) {
+        if (isEditing) {
+          submitBtn.textContent = 'Lưu thay đổi';
+        } else if (selectedScheduleDays.length > 1) {
+          submitBtn.textContent = `Tạo ${selectedScheduleDays.length} lịch`;
+        } else {
+          submitBtn.textContent = 'Lưu lịch';
+        }
+      }
+    }
+
+    function toggleScheduleDay(dayVal) {
+      const num = Number(dayVal);
+      const isEditing = Boolean(document.getElementById('schedId').value);
+      if (isEditing) {
+        selectedScheduleDays = [num];
+      } else {
+        if (selectedScheduleDays.includes(num)) {
+          selectedScheduleDays = selectedScheduleDays.filter(d => d !== num);
+        } else {
+          selectedScheduleDays.push(num);
+        }
+      }
+      renderScheduleDayPicker();
+      checkScheduleConflict();
+    }
+
+    function applyScheduleDayPreset(daysArray) {
+      selectedScheduleDays = [...daysArray];
+      renderScheduleDayPicker();
+      checkScheduleConflict();
+    }
+
+    function switchEditToBatchDuplicate() {
+      const currentDay = selectedScheduleDays[0];
+      document.getElementById('schedId').value = '';
+      document.getElementById('scheduleModalTitle').textContent = 'Nhân bản lịch sang nhiều ngày';
+      // Clear original day so user easily picks the target days to copy into
+      selectedScheduleDays = DAYS_ORDER.map(d => d.value).filter(v => v !== currentDay && v === -1);
+      renderScheduleDayPicker();
+      checkScheduleConflict();
+      showToast('Hãy chọn các thứ bạn muốn nhân bản lịch này sang!', 'info');
+    }
+
+    function openScheduleModal(id = null, defaultDay = null, defaultStart = null, defaultEnd = null) {
       document.getElementById('scheduleForm').reset();
       document.getElementById('schedConflictAlert').classList.add('hidden');
       syncCategorySelects();
@@ -2269,7 +2739,7 @@ grant execute on function public.planner_save_data(uuid, text, jsonb, text) to a
         document.getElementById('scheduleModalTitle').textContent = 'Chỉnh sửa lịch';
         document.getElementById('schedId').value = item.id;
         document.getElementById('schedTitle').value = item.title || '';
-        document.getElementById('schedDay').value = String(item.day);
+        selectedScheduleDays = [Number(item.day)];
         document.getElementById('schedCategory').value = item.category || 'uncategorized';
         document.getElementById('schedStart').value = item.start || '08:00';
         document.getElementById('schedEnd').value = item.end || '09:30';
@@ -2278,24 +2748,24 @@ grant execute on function public.planner_save_data(uuid, text, jsonb, text) to a
       } else {
         document.getElementById('scheduleModalTitle').textContent = 'Thêm lịch mới';
         document.getElementById('schedId').value = '';
-        document.getElementById('schedDay').value = String(defaultDay !== null ? defaultDay : new Date().getDay());
-        document.getElementById('schedStart').value = '08:00';
-        document.getElementById('schedEnd').value = '09:30';
+        selectedScheduleDays = [Number(defaultDay !== null ? defaultDay : new Date().getDay())];
+        document.getElementById('schedStart').value = defaultStart || '08:00';
+        document.getElementById('schedEnd').value = defaultEnd || '09:30';
       }
 
+      renderScheduleDayPicker();
       checkScheduleConflict();
       openModal('scheduleModal');
     }
 
     function checkScheduleConflict() {
       const id = document.getElementById('schedId').value;
-      const day = Number(document.getElementById('schedDay').value);
       const start = document.getElementById('schedStart').value;
       const end = document.getElementById('schedEnd').value;
       const alertBox = document.getElementById('schedConflictAlert');
       const alertText = document.getElementById('schedConflictText');
 
-      if (!start || !end) {
+      if (!start || !end || selectedScheduleDays.length === 0) {
         alertBox.classList.add('hidden');
         return;
       }
@@ -2308,16 +2778,23 @@ grant execute on function public.planner_save_data(uuid, text, jsonb, text) to a
         return;
       }
 
-      const conflict = appState.schedules.find(s => {
-        if (s.id === id) return false;
-        if (Number(s.day) !== day) return false;
-        const sStart = timeToMinutes(s.start);
-        const sEnd = timeToMinutes(s.end);
-        return startM < sEnd && endM > sStart;
+      const conflicts = [];
+      DAYS_ORDER.forEach(dayObj => {
+        if (!selectedScheduleDays.includes(dayObj.value)) return;
+        const hit = appState.schedules.find(s => {
+          if (s.id === id) return false;
+          if (Number(s.day) !== dayObj.value) return false;
+          const sStart = timeToMinutes(s.start);
+          const sEnd = timeToMinutes(s.end);
+          return startM < sEnd && endM > sStart;
+        });
+        if (hit) {
+          conflicts.push(`${dayObj.full} ("${hit.title}" ${hit.start}–${hit.end})`);
+        }
       });
 
-      if (conflict) {
-        alertText.textContent = `Cảnh báo: Trùng giờ với "${conflict.title}" (${conflict.start} – ${conflict.end}) vào ${getDayName(day)}!`;
+      if (conflicts.length > 0) {
+        alertText.textContent = `Cảnh báo trùng giờ: ${conflicts.join(', ')}!`;
         alertBox.classList.remove('hidden');
       } else {
         alertBox.classList.add('hidden');
@@ -2328,7 +2805,6 @@ grant execute on function public.planner_save_data(uuid, text, jsonb, text) to a
       e.preventDefault();
       const id = document.getElementById('schedId').value;
       const title = document.getElementById('schedTitle').value.trim();
-      const day = Number(document.getElementById('schedDay').value);
       const category = document.getElementById('schedCategory').value || 'uncategorized';
       const start = document.getElementById('schedStart').value;
       const end = document.getElementById('schedEnd').value;
@@ -2336,6 +2812,10 @@ grant execute on function public.planner_save_data(uuid, text, jsonb, text) to a
       const notes = document.getElementById('schedNotes').value.trim();
 
       if (!title) return;
+      if (selectedScheduleDays.length === 0) {
+        showToast('Vui lòng chọn ít nhất 1 thứ trong tuần!', 'warning');
+        return;
+      }
       if (timeToMinutes(end) <= timeToMinutes(start)) {
         showToast('Giờ kết thúc phải sau giờ bắt đầu!', 'warning');
         return;
@@ -2344,12 +2824,30 @@ grant execute on function public.planner_save_data(uuid, text, jsonb, text) to a
       if (id) {
         const idx = appState.schedules.findIndex(s => s.id === id);
         if (idx !== -1) {
-          appState.schedules[idx] = { id, title, day, category, start, end, location, notes };
+          appState.schedules[idx] = { id, title, day: selectedScheduleDays[0], category, start, end, location, notes };
         }
         showToast('Đã cập nhật lịch!');
       } else {
-        appState.schedules.push({ id: 'sched_' + Date.now(), title, day, category, start, end, location, notes });
-        showToast('Đã thêm lịch mới!');
+        const orderedDays = DAYS_ORDER.map(d => d.value).filter(v => selectedScheduleDays.includes(v));
+        const baseTs = Date.now();
+        orderedDays.forEach((dayVal, idx) => {
+          appState.schedules.push({
+            id: `sched_${baseTs}_${idx}`,
+            title,
+            day: dayVal,
+            category,
+            start,
+            end,
+            location,
+            notes,
+          });
+        });
+        if (orderedDays.length > 1) {
+          const labels = orderedDays.map(v => DAYS_ORDER.find(d => d.value === v)?.short).join(', ');
+          showToast(`Đã tạo hàng loạt ${orderedDays.length} lịch (${labels})!`);
+        } else {
+          showToast('Đã thêm lịch mới!');
+        }
       }
 
       saveState();
