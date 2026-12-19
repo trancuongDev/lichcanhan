@@ -1,0 +1,3178 @@
+<!DOCTYPE html>
+<html lang="vi" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lịch Học & Công Việc — Trần Cường</title>
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            slatebg: '#0f172a',
+            slatecard: '#1e293b',
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Lucide Icons via CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Supabase JS v2 via CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.25);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.45);
+    }
+
+    /* Smooth view transitions */
+    .view-section {
+      animation: fadeIn 0.18s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Toast animation */
+    @keyframes slideInRight {
+      from { opacity: 0; transform: translateX(24px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    .toast-enter {
+      animation: slideInRight 0.22s ease-out forwards;
+    }
+
+    /* Kanban drag over highlight */
+    .kanban-drop-active {
+      border-color: #3b82f6 !important;
+      background-color: rgba(59, 130, 246, 0.08) !important;
+    }
+  </style>
+</head>
+
+<body class="bg-slate-50 text-slate-900 dark:bg-[#0f172a] dark:text-slate-100 font-sans antialiased selection:bg-blue-500/30 transition-colors duration-200">
+  <!-- Main App Shell -->
+  <div class="min-h-screen flex flex-col md:flex-row">
+
+    <!-- Desktop Sidebar Navigation -->
+    <aside class="hidden md:flex md:flex-col md:w-64 lg:w-72 border-r border-slate-200 dark:border-slate-800/90 bg-white dark:bg-[#0b1120] sticky top-0 h-screen shrink-0 z-30">
+      <!-- Brand & Profile -->
+      <div class="p-5 border-b border-slate-200 dark:border-slate-800/80">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center text-white shadow-lg shadow-blue-500/20 shrink-0">
+            <i data-lucide="calendar-clock" class="w-5 h-5"></i>
+          </div>
+          <div class="min-w-0 flex-1">
+            <h1 class="text-sm font-bold tracking-tight truncate">Lịch Học & Công Việc</h1>
+            <button onclick="openProfileModal()" class="group flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 hover:text-blue-500 dark:hover:text-blue-400 transition-colors mt-0.5 max-w-full" title="Đổi tên hiển thị">
+              <span id="sidebarProfileName" class="truncate font-medium">Trần Cường</span>
+              <i data-lucide="pencil" class="w-3 h-3 opacity-60 group-hover:opacity-100 shrink-0"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Navigation Links -->
+      <nav class="flex-1 p-3 space-y-1 overflow-y-auto">
+        <button data-nav="dashboard" onclick="switchView('dashboard')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all">
+          <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+          <span>Tổng quan</span>
+        </button>
+        <button data-nav="timetable" onclick="switchView('timetable')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all">
+          <i data-lucide="calendar-days" class="w-4 h-4"></i>
+          <span>Thời khóa biểu</span>
+        </button>
+        <button data-nav="tasks" onclick="switchView('tasks')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all">
+          <i data-lucide="check-square" class="w-4 h-4"></i>
+          <span>Công việc & Deadline</span>
+          <span id="sidebarTaskBadge" class="ml-auto text-[11px] font-mono px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300">0</span>
+        </button>
+        <button data-nav="focus" onclick="switchView('focus')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all">
+          <i data-lucide="timer" class="w-4 h-4"></i>
+          <span>Tập trung & Ghi chú</span>
+        </button>
+
+        <!-- Custom Categories Section -->
+        <div class="pt-5 mt-5 border-t border-slate-200 dark:border-slate-800/80 px-1">
+          <div class="flex items-center justify-between mb-2.5 px-1.5">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">Phân loại</p>
+            <button onclick="openCategoryModal()" class="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-600 dark:text-blue-400 hover:bg-blue-500/10 px-2 py-0.5 rounded-lg transition-colors">
+              <i data-lucide="plus" class="w-3 h-3"></i>
+              <span>Thêm</span>
+            </button>
+          </div>
+          <div id="sidebarCategoryList" class="space-y-1 text-xs"></div>
+        </div>
+      </nav>
+
+      <!-- Sidebar Footer: Data & Theme Actions -->
+      <div class="p-3 border-t border-slate-200 dark:border-slate-800/80 space-y-2">
+        <!-- Supabase Cloud Sync Status Pill (Desktop) -->
+        <div class="flex items-center gap-1.5">
+          <button onclick="openSupabaseModal()" id="sbStatusBtnDesktop" class="flex-1 flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-medium bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700/80 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700/60 transition-colors min-w-0" title="Cài đặt đồng bộ Supabase">
+            <span id="sbStatusDotDesktop" class="w-2 h-2 rounded-full bg-slate-400 shrink-0"></span>
+            <div class="min-w-0 flex-1 text-left">
+              <div id="sbStatusTextDesktop" class="truncate font-semibold">Chưa kết nối Cloud</div>
+              <div id="sbLastSyncDesktop" class="text-[10px] font-mono text-slate-400 truncate">Bấm để thiết lập</div>
+            </div>
+          </button>
+          <button onclick="manualSyncNow()" id="sbQuickSyncBtnDesktop" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800/80 hover:bg-blue-500/15 hover:text-blue-500 text-slate-500 dark:text-slate-400 border border-slate-200/80 dark:border-slate-700/60 transition-colors shrink-0" title="Đồng bộ ngay">
+            <i id="sbQuickSyncIconDesktop" data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="exportDataJSON()" class="flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-medium bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700/80 text-slate-700 dark:text-slate-300 transition-colors" title="Xuất file JSON sao lưu">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span>Xuất JSON</span>
+          </button>
+          <button onclick="triggerImportJSON()" class="flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-medium bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700/80 text-slate-700 dark:text-slate-300 transition-colors" title="Nhập dữ liệu từ file JSON">
+            <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+            <span>Nhập JSON</span>
+          </button>
+        </div>
+
+        <button onclick="confirmResetAllData()" class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs font-medium bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-500/20 border border-rose-500/20 transition-colors">
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+          <span>Đặt lại toàn bộ dữ liệu</span>
+        </button>
+
+        <button onclick="toggleTheme()" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700/80 text-slate-700 dark:text-slate-300 transition-colors">
+          <span class="flex items-center gap-2">
+            <i id="themeIconDesktop" data-lucide="sun" class="w-3.5 h-3.5"></i>
+            <span id="themeLabelDesktop">Chế độ Sáng</span>
+          </span>
+          <span class="text-[10px] font-mono opacity-60">Giao diện</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="flex-1 flex flex-col min-w-0 pb-20 md:pb-0">
+
+      <!-- Mobile Top Header -->
+      <header class="md:hidden sticky top-0 z-30 bg-white/90 dark:bg-[#0f172a]/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-4 py-3 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center text-white shrink-0">
+            <i data-lucide="calendar-clock" class="w-4 h-4"></i>
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-sm font-bold truncate">Lịch Học & Công Việc</h1>
+            <button onclick="openProfileModal()" class="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1 truncate">
+              <span id="mobileProfileName">Trần Cường</span>
+              <i data-lucide="pencil" class="w-2.5 h-2.5"></i>
+            </button>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button onclick="openSupabaseModal()" id="sbStatusBtnMobile" class="flex items-center gap-1.5 px-2.5 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[11px] font-semibold" title="Đồng bộ Supabase">
+            <span id="sbStatusDotMobile" class="w-2 h-2 rounded-full bg-slate-400 shrink-0"></span>
+            <span id="sbStatusTextMobile" class="hidden xs:inline">Cloud</span>
+          </button>
+          <button onclick="manualSyncNow()" class="p-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300" title="Đồng bộ ngay">
+            <i id="sbQuickSyncIconMobile" data-lucide="refresh-cw" class="w-4 h-4"></i>
+          </button>
+          <button onclick="openMobileCategoriesModal()" class="p-2 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400" title="Quản lý Phân loại">
+            <i data-lucide="tags" class="w-4 h-4"></i>
+          </button>
+          <button onclick="openDataModal()" class="p-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300" title="Sao lưu & Dữ liệu">
+            <i data-lucide="database" class="w-4 h-4"></i>
+          </button>
+          <button onclick="toggleTheme()" class="p-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300" title="Đổi giao diện">
+            <i id="themeIconMobile" data-lucide="sun" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- Hidden File Input for JSON Import -->
+      <input type="file" id="jsonImportInput" accept=".json,application/json" class="hidden" onchange="handleImportJSON(event)" />
+
+      <!-- Dynamic Views Container -->
+      <main class="flex-1 w-full max-w-7xl mx-auto p-4 sm:p-6 lg:p-8">
+
+        <!-- ==================== VIEW 1: DASHBOARD (TỔNG QUAN) ==================== -->
+        <section id="view-dashboard" class="view-section space-y-6">
+          <!-- Top Greeting & Live Clock Banner -->
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-white dark:bg-[#1e293b]/70 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm">
+            <div>
+              <div class="flex items-center gap-2 text-xs font-medium text-blue-600 dark:text-blue-400 mb-1">
+                <span class="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                <span id="liveDateText">Đang tải ngày...</span>
+              </div>
+              <h2 class="text-xl sm:text-2xl font-bold tracking-tight">
+                <span id="dynamicGreeting">Xin chào</span>, <span id="dashboardProfileName" class="text-blue-600 dark:text-blue-400">Trần Cường</span>!
+              </h2>
+              <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Tự thiết lập phân loại, lịch học và danh sách công việc theo đúng nhịp sống của bạn.</p>
+            </div>
+            <div class="flex items-center gap-4 self-start lg:self-center">
+              <div class="text-left lg:text-right bg-slate-100 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-2.5">
+                <div id="liveClockText" class="font-mono text-2xl sm:text-3xl font-bold tracking-wider text-slate-900 dark:text-white">00:00:00</div>
+                <div class="text-[11px] text-slate-500 dark:text-slate-400 font-mono">Giờ Việt Nam (GMT+7)</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Live & Upcoming Highlight Card -->
+          <div id="liveUpcomingCard" class="rounded-2xl border p-5 transition-all"></div>
+
+          <!-- 4 Summary Metric Cards -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <div class="bg-white dark:bg-[#1e293b]/70 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Lịch hôm nay</span>
+                <div class="w-8 h-8 rounded-lg bg-blue-500/10 text-blue-500 flex items-center justify-center">
+                  <i data-lucide="calendar" class="w-4 h-4"></i>
+                </div>
+              </div>
+              <div id="metricTodaySchedule" class="text-2xl font-bold font-mono">0</div>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Khung giờ đã lên lịch</p>
+            </div>
+
+            <div class="bg-white dark:bg-[#1e293b]/70 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Việc cần làm</span>
+                <div class="w-8 h-8 rounded-lg bg-purple-500/10 text-purple-500 flex items-center justify-center">
+                  <i data-lucide="list-todo" class="w-4 h-4"></i>
+                </div>
+              </div>
+              <div id="metricPendingTasks" class="text-2xl font-bold font-mono">0</div>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Chưa hoàn thành</p>
+            </div>
+
+            <div class="bg-white dark:bg-[#1e293b]/70 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Đã hoàn thành</span>
+                <div class="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-500 flex items-center justify-center">
+                  <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                </div>
+              </div>
+              <div id="metricDoneTasks" class="text-2xl font-bold font-mono text-emerald-500">0</div>
+              <p id="metricCompletionSub" class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">0% tổng công việc</p>
+            </div>
+
+            <div class="bg-white dark:bg-[#1e293b]/70 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Quá hạn</span>
+                <div class="w-8 h-8 rounded-lg bg-rose-500/10 text-rose-500 flex items-center justify-center">
+                  <i data-lucide="alert-circle" class="w-4 h-4"></i>
+                </div>
+              </div>
+              <div id="metricOverdueTasks" class="text-2xl font-bold font-mono text-rose-500">0</div>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Cần xử lý ngay</p>
+            </div>
+          </div>
+
+          <!-- Quick-Add Task Bar -->
+          <form onsubmit="handleQuickAddTask(event)" class="bg-white dark:bg-[#1e293b]/70 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 sm:p-4 shadow-sm flex flex-col sm:flex-row gap-2.5">
+            <div class="flex-1 flex items-center gap-2.5 bg-slate-100 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700/80 rounded-xl px-3.5 py-2.5 focus-within:ring-2 focus-within:ring-blue-500/50">
+              <i data-lucide="plus-circle" class="w-4 h-4 text-blue-500 shrink-0"></i>
+              <input type="text" id="quickTaskTitle" placeholder="Thêm nhanh công việc mới..." class="w-full bg-transparent text-sm focus:outline-none placeholder:text-slate-400" required />
+            </div>
+            <div class="flex gap-2">
+              <select id="quickTaskCategory" class="flex-1 sm:w-44 bg-slate-100 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700/80 rounded-xl px-3 py-2.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/50">
+                <option value="uncategorized">Chưa phân loại</option>
+              </select>
+              <button type="submit" class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-medium transition-colors shrink-0 flex items-center gap-1.5 shadow-sm shadow-blue-600/20">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                <span>Thêm</span>
+              </button>
+            </div>
+          </form>
+
+          <!-- Two-Column Dashboard Body: Today's Timeline & Priority Tasks -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- Today's Timeline -->
+            <div class="lg:col-span-7 bg-white dark:bg-[#1e293b]/70 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm flex flex-col">
+              <div class="flex items-center justify-between mb-4">
+                <div>
+                  <h3 class="text-base font-bold flex items-center gap-2">
+                    <i data-lucide="clock" class="w-4 h-4 text-blue-500"></i>
+                    <span>Lịch trình hôm nay</span>
+                  </h3>
+                  <p id="dashboardTodayLabel" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5"></p>
+                </div>
+                <button onclick="openScheduleModal()" class="text-xs font-medium text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1">
+                  <i data-lucide="plus" class="w-3.5 h-3.5"></i> Thêm lịch
+                </button>
+              </div>
+              <div id="dashboardTodayTimeline" class="space-y-3 flex-1"></div>
+            </div>
+
+            <!-- Priority Pending Tasks -->
+            <div class="lg:col-span-5 bg-white dark:bg-[#1e293b]/70 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm flex flex-col">
+              <div class="flex items-center justify-between mb-4">
+                <div>
+                  <h3 class="text-base font-bold flex items-center gap-2">
+                    <i data-lucide="flame" class="w-4 h-4 text-amber-500"></i>
+                    <span>Việc ưu tiên cần làm</span>
+                  </h3>
+                  <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Sắp xếp theo độ ưu tiên & hạn chót</p>
+                </div>
+                <button onclick="switchView('tasks')" class="text-xs font-medium text-blue-600 dark:text-blue-400 hover:underline">Xem tất cả</button>
+              </div>
+              <div id="dashboardPriorityTasks" class="space-y-2.5 flex-1"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== VIEW 2: WEEKLY TIMETABLE (THỜI KHÓA BIỂU) ==================== -->
+        <section id="view-timetable" class="view-section hidden space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-xl sm:text-2xl font-bold tracking-tight">Thời khóa biểu tuần</h2>
+              <p class="text-sm text-slate-500 dark:text-slate-400">Quản lý lịch học, ca làm việc và khung giờ cố định theo phân loại riêng.</p>
+            </div>
+            <div class="flex items-center gap-2 self-start sm:self-auto">
+              <button onclick="openCategoryModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-medium transition-colors">
+                <i data-lucide="tag" class="w-3.5 h-3.5"></i>
+                <span>+ Phân loại</span>
+              </button>
+              <button onclick="openScheduleModal()" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-medium transition-colors shadow-sm shadow-blue-600/20">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                <span>Thêm lịch mới</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Category Filter Pills -->
+          <div id="timetableCategoryFilters" class="flex flex-wrap items-center gap-2"></div>
+
+          <!-- Mobile Day Selector Strip -->
+          <div id="mobileDaySelector" class="grid grid-cols-7 gap-1.5 lg:hidden bg-white dark:bg-[#1e293b]/70 border border-slate-200 dark:border-slate-800 p-1.5 rounded-2xl"></div>
+
+          <!-- Mobile Single-Day Schedule View -->
+          <div id="timetableMobileContent" class="lg:hidden space-y-4"></div>
+
+          <!-- Desktop 7-Column Weekly Grid -->
+          <div id="timetableDesktopGrid" class="hidden lg:grid lg:grid-cols-7 gap-3 items-start"></div>
+        </section>
+
+        <!-- ==================== VIEW 3: TASKS & KANBAN (CÔNG VIỆC & DEADLINE) ==================== -->
+        <section id="view-tasks" class="view-section hidden space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-xl sm:text-2xl font-bold tracking-tight">Công việc & Deadline</h2>
+              <p class="text-sm text-slate-500 dark:text-slate-400">Theo dõi bài tập, công việc và tiến độ dự án (hỗ trợ kéo-thả trên Kanban).</p>
+            </div>
+            <div class="flex items-center gap-2 self-start sm:self-auto">
+              <!-- List / Kanban Toggle -->
+              <div class="inline-flex bg-slate-200/70 dark:bg-slate-800 p-1 rounded-xl">
+                <button id="btnViewList" onclick="setTaskViewMode('list')" class="px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-all">
+                  <i data-lucide="list" class="w-3.5 h-3.5"></i> Danh sách
+                </button>
+                <button id="btnViewKanban" onclick="setTaskViewMode('kanban')" class="px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-all">
+                  <i data-lucide="kanban" class="w-3.5 h-3.5"></i> Kanban
+                </button>
+              </div>
+              <button onclick="openTaskModal()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-medium transition-colors shadow-sm shadow-blue-600/20">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                <span>Thêm việc</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Search & Smart Filters -->
+          <div class="bg-white dark:bg-[#1e293b]/70 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 space-y-3">
+            <div class="flex flex-col sm:flex-row gap-2.5">
+              <div class="flex-1 flex items-center gap-2 bg-slate-100 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700/80 rounded-xl px-3 py-2">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400"></i>
+                <input type="text" id="taskSearchInput" oninput="renderTasksView()" placeholder="Tìm kiếm công việc, ghi chú..." class="w-full bg-transparent text-sm focus:outline-none" />
+              </div>
+              <select id="taskCategoryFilter" onchange="renderTasksView()" class="sm:w-52 bg-slate-100 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700/80 rounded-xl px-3 py-2 text-xs font-medium focus:outline-none">
+                <option value="all">Tất cả phân loại</option>
+              </select>
+            </div>
+            <div id="taskSmartFilters" class="flex flex-wrap gap-1.5"></div>
+          </div>
+
+          <!-- Task List Container -->
+          <div id="tasksListContainer" class="space-y-2.5"></div>
+
+          <!-- Task Kanban Container -->
+          <div id="tasksKanbanContainer" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
+            <!-- Todo Column -->
+            <div data-kanban-col="todo" ondragover="handleKanbanDragOver(event)" ondragleave="handleKanbanDragLeave(event)" ondrop="handleKanbanDrop(event, 'todo')" class="bg-slate-100/80 dark:bg-[#1e293b]/50 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 transition-colors">
+              <div class="flex items-center justify-between mb-3 px-1">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-slate-400"></span> Cần làm
+                </span>
+                <span id="kanbanCountTodo" class="text-xs font-mono px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-800">0</span>
+              </div>
+              <div id="kanbanColTodo" class="space-y-2.5 min-h-[140px]"></div>
+            </div>
+
+            <!-- Doing Column -->
+            <div data-kanban-col="doing" ondragover="handleKanbanDragOver(event)" ondragleave="handleKanbanDragLeave(event)" ondrop="handleKanbanDrop(event, 'doing')" class="bg-slate-100/80 dark:bg-[#1e293b]/50 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 transition-colors">
+              <div class="flex items-center justify-between mb-3 px-1">
+                <span class="text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400 flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-blue-500"></span> Đang làm
+                </span>
+                <span id="kanbanCountDoing" class="text-xs font-mono px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-500">0</span>
+              </div>
+              <div id="kanbanColDoing" class="space-y-2.5 min-h-[140px]"></div>
+            </div>
+
+            <!-- Done Column -->
+            <div data-kanban-col="done" ondragover="handleKanbanDragOver(event)" ondragleave="handleKanbanDragLeave(event)" ondrop="handleKanbanDrop(event, 'done')" class="bg-slate-100/80 dark:bg-[#1e293b]/50 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 transition-colors">
+              <div class="flex items-center justify-between mb-3 px-1">
+                <span class="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Hoàn thành
+                </span>
+                <span id="kanbanCountDone" class="text-xs font-mono px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-500">0</span>
+              </div>
+              <div id="kanbanColDone" class="space-y-2.5 min-h-[140px]"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== VIEW 4: FOCUS MODE & SCRATCHPAD ==================== -->
+        <section id="view-focus" class="view-section hidden space-y-6">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-bold tracking-tight">Tập trung & Ghi chú</h2>
+            <p class="text-sm text-slate-500 dark:text-slate-400">Đồng hồ Pomodoro giúp làm việc sâu kết hợp bảng ghi chú nhanh tự động lưu.</p>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- Pomodoro Timer Card -->
+            <div class="lg:col-span-6 bg-white dark:bg-[#1e293b]/70 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm flex flex-col items-center text-center">
+              <!-- Mode Tabs -->
+              <div class="inline-flex bg-slate-100 dark:bg-[#0f172a] p-1 rounded-xl mb-5 border border-slate-200 dark:border-slate-800">
+                <button id="pomoTabFocus" onclick="setPomodoroPhase('focus')" class="px-4 py-1.5 rounded-lg text-xs font-semibold transition-all bg-blue-600 text-white">Tập trung</button>
+                <button id="pomoTabBreak" onclick="setPomodoroPhase('break')" class="px-4 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-500 dark:text-slate-400">Nghỉ ngắn</button>
+              </div>
+
+              <!-- Presets -->
+              <div class="flex flex-wrap items-center justify-center gap-2 mb-6">
+                <button onclick="applyPomodoroPreset(25, 5)" class="px-3 py-1 rounded-lg text-xs font-mono bg-slate-100 dark:bg-slate-800 hover:bg-blue-500/15 hover:text-blue-500 transition-colors">25 / 5</button>
+                <button onclick="applyPomodoroPreset(50, 10)" class="px-3 py-1 rounded-lg text-xs font-mono bg-slate-100 dark:bg-slate-800 hover:bg-blue-500/15 hover:text-blue-500 transition-colors">50 / 10</button>
+                <div class="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 rounded-lg px-2 py-1">
+                  <input type="number" id="customFocusMin" min="1" max="180" value="45" class="w-10 bg-transparent text-xs font-mono text-center focus:outline-none" title="Phút tập trung" />
+                  <span class="text-xs text-slate-400">/</span>
+                  <input type="number" id="customBreakMin" min="1" max="60" value="10" class="w-9 bg-transparent text-xs font-mono text-center focus:outline-none" title="Phút nghỉ" />
+                  <button onclick="applyCustomPomodoro()" class="text-[11px] font-medium text-blue-500 hover:underline pl-1">Đặt</button>
+                </div>
+              </div>
+
+              <!-- Big Digital Display -->
+              <div class="relative w-56 h-56 rounded-full border-4 border-slate-200 dark:border-slate-800 flex flex-col items-center justify-center mb-6 bg-slate-50 dark:bg-[#0f172a]/70 shadow-inner">
+                <span id="pomoPhaseLabel" class="text-[11px] font-semibold uppercase tracking-widest text-blue-500 mb-1">TẬP TRUNG</span>
+                <div id="pomoTimeDisplay" class="font-mono text-5xl font-bold tracking-tight">25:00</div>
+                <span id="pomoSessionsCount" class="text-[11px] text-slate-400 mt-2 font-mono">Phiên hôm nay: 0</span>
+              </div>
+
+              <!-- Controls -->
+              <div class="flex items-center gap-3 mb-6">
+                <button id="btnPomoStartPause" onclick="togglePomodoro()" class="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold transition-all flex items-center gap-2 shadow-md shadow-blue-600/20">
+                  <i data-lucide="play" class="w-4 h-4"></i>
+                  <span>Bắt đầu</span>
+                </button>
+                <button onclick="resetPomodoro()" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-sm font-medium transition-colors flex items-center gap-1.5">
+                  <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                  <span>Đặt lại</span>
+                </button>
+              </div>
+
+              <!-- Link Active Task -->
+              <div class="w-full pt-4 border-t border-slate-200 dark:border-slate-800 text-left">
+                <label class="text-xs font-medium text-slate-500 dark:text-slate-400 block mb-1.5">Gắn công việc đang tập trung:</label>
+                <div class="flex gap-2">
+                  <select id="pomoLinkedTask" class="flex-1 bg-slate-100 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700/80 rounded-xl px-3 py-2 text-xs focus:outline-none">
+                    <option value="">-- Không gắn công việc --</option>
+                  </select>
+                  <button onclick="completeLinkedPomoTask()" class="px-3 py-2 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/25 text-xs font-medium shrink-0" title="Đánh dấu hoàn thành việc đang chọn">
+                    <i data-lucide="check" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Quick Scratchpad Card -->
+            <div class="lg:col-span-6 bg-white dark:bg-[#1e293b]/70 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm flex flex-col">
+              <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-2">
+                  <i data-lucide="notebook-pen" class="w-4 h-4 text-amber-500"></i>
+                  <h3 class="text-base font-bold">Ghi chú nhanh</h3>
+                </div>
+                <span id="scratchpadStatus" class="text-[11px] font-mono text-emerald-500 flex items-center gap-1">
+                  <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> Đã tự động lưu
+                </span>
+              </div>
+              <textarea id="scratchpadTextarea" oninput="handleScratchpadInput()" placeholder="Ghi nhanh ý tưởng, link học tập, tài liệu hoặc lời nhắc cho hôm nay..." class="flex-1 min-h-[320px] w-full bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800 rounded-xl p-4 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-blue-500/50 resize-none font-sans"></textarea>
+              <div class="flex items-center justify-between mt-3 text-[11px] text-slate-400 font-mono">
+                <span id="scratchpadStats">0 ký tự • 0 từ</span>
+                <button onclick="copyScratchpad()" class="text-blue-500 hover:underline flex items-center gap-1">
+                  <i data-lucide="copy" class="w-3 h-3"></i> Sao chép
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+
+    <!-- Mobile Bottom Tab Bar -->
+    <nav class="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 dark:bg-[#0b1120]/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-2 py-1.5 grid grid-cols-4 gap-1">
+      <button data-nav-mobile="dashboard" onclick="switchView('dashboard')" class="nav-mobile-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-medium transition-colors">
+        <i data-lucide="layout-dashboard" class="w-5 h-5 mb-0.5"></i>
+        <span>Tổng quan</span>
+      </button>
+      <button data-nav-mobile="timetable" onclick="switchView('timetable')" class="nav-mobile-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-medium transition-colors">
+        <i data-lucide="calendar-days" class="w-5 h-5 mb-0.5"></i>
+        <span>Lịch tuần</span>
+      </button>
+      <button data-nav-mobile="tasks" onclick="switchView('tasks')" class="nav-mobile-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-medium transition-colors">
+        <i data-lucide="check-square" class="w-5 h-5 mb-0.5"></i>
+        <span>Công việc</span>
+      </button>
+      <button data-nav-mobile="focus" onclick="switchView('focus')" class="nav-mobile-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-medium transition-colors">
+        <i data-lucide="timer" class="w-5 h-5 mb-0.5"></i>
+        <span>Tập trung</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- 0. Category Add/Edit Modal -->
+  <div id="categoryModal" class="hidden fixed inset-0 z-[60] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-700/80 flex items-center justify-between">
+        <h3 id="categoryModalTitle" class="text-base font-bold">Thêm phân loại mới</h3>
+        <button onclick="closeModal('categoryModal')" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="categoryForm" onsubmit="saveCategoryItem(event)" class="p-5 space-y-4">
+        <input type="hidden" id="catId" />
+        <input type="hidden" id="catReturnTarget" />
+
+        <div>
+          <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Tên phân loại *</label>
+          <input type="text" id="catName" required maxlength="40" placeholder="VD: Học trên trường, Công việc, Dự án cá nhân..." class="w-full bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/50" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-2">Chọn màu sắc</label>
+          <div id="catColorSwatches" class="grid grid-cols-6 gap-2 mb-3"></div>
+          <div class="flex items-center gap-3 bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2">
+            <input type="color" id="catCustomColor" value="#3b82f6" oninput="syncCustomColorInput(this.value)" class="w-7 h-7 rounded cursor-pointer bg-transparent border-0 p-0" />
+            <div class="flex-1">
+              <div class="text-xs font-medium">Màu tùy chỉnh</div>
+              <div id="catColorHexLabel" class="text-[11px] font-mono text-slate-400 uppercase">#3B82F6</div>
+            </div>
+            <span id="catPreviewBadge" class="text-xs font-medium px-2.5 py-1 rounded-lg border">Xem trước</span>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('categoryModal')" class="px-4 py-2 rounded-xl text-sm font-medium bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700">Hủy</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-500 text-white shadow-sm">Lưu phân loại</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 0b. Mobile Categories Manager Modal -->
+  <div id="mobileCategoriesModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-700/80 flex items-center justify-between">
+        <h3 class="text-base font-bold flex items-center gap-2">
+          <i data-lucide="tags" class="w-4 h-4 text-blue-500"></i> Quản lý Phân loại
+        </h3>
+        <button onclick="closeModal('mobileCategoriesModal')" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-4 space-y-3 max-h-[65vh] overflow-y-auto">
+        <div id="mobileCategoryList" class="space-y-2"></div>
+        <button onclick="openCategoryModal()" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold flex items-center justify-center gap-1.5">
+          <i data-lucide="plus" class="w-4 h-4"></i> Thêm phân loại mới
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 1. Schedule Add/Edit Modal -->
+  <div id="scheduleModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700 rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-700/80 flex items-center justify-between">
+        <h3 id="scheduleModalTitle" class="text-base font-bold">Thêm lịch mới</h3>
+        <button onclick="closeModal('scheduleModal')" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="scheduleForm" onsubmit="saveScheduleItem(event)" class="p-5 space-y-4 max-h-[80vh] overflow-y-auto">
+        <input type="hidden" id="schedId" />
+
+        <!-- Overlap Conflict Warning -->
+        <div id="schedConflictAlert" class="hidden p-3 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-700 dark:text-amber-300 text-xs flex items-start gap-2">
+          <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0 mt-0.5"></i>
+          <span id="schedConflictText">Cảnh báo: Khung giờ này bị trùng với lịch khác trong cùng ngày!</span>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Tên môn học / Công việc *</label>
+          <input type="text" id="schedTitle" required placeholder="VD: Học tiếng Anh, Họp nhóm, Tự học lập trình..." class="w-full bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/50" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Thứ trong tuần *</label>
+            <select id="schedDay" onchange="checkScheduleConflict()" class="w-full bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 text-sm focus:outline-none">
+              <option value="1">Thứ 2</option>
+              <option value="2">Thứ 3</option>
+              <option value="3">Thứ 4</option>
+              <option value="4">Thứ 5</option>
+              <option value="5">Thứ 6</option>
+              <option value="6">Thứ 7</option>
+              <option value="0">Chủ nhật</option>
+            </select>
+          </div>
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="block text-xs font-medium text-slate-500 dark:text-slate-400">Phân loại</label>
+              <button type="button" onclick="openCategoryModal(null, 'schedCategory')" class="text-[11px] font-semibold text-blue-600 dark:text-blue-400 hover:underline">+ Tạo nhanh</button>
+            </div>
+            <select id="schedCategory" class="w-full bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 text-sm focus:outline-none">
+              <option value="uncategorized">Chưa phân loại</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Giờ bắt đầu *</label>
+            <input type="time" id="schedStart" required onchange="checkScheduleConflict()" class="w-full font-mono bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 text-sm focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Giờ kết thúc *</label>
+            <input type="time" id="schedEnd" required onchange="checkScheduleConflict()" class="w-full font-mono bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 text-sm focus:outline-none" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Địa điểm hoặc Đường dẫn (Phòng học / Link họp)</label>
+          <input type="text" id="schedLocation" placeholder="VD: Phòng B204 hoặc https://meet.google.com/..." class="w-full bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Ghi chú</label>
+          <textarea id="schedNotes" rows="2" placeholder="Ghi chú thêm cho buổi học/làm việc..." class="w-full bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2 text-sm focus:outline-none resize-none"></textarea>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('scheduleModal')" class="px-4 py-2 rounded-xl text-sm font-medium bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700">Hủy</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-500 text-white shadow-sm">Lưu lịch</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 2. Task Add/Edit Modal -->
+  <div id="taskModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700 rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-700/80 flex items-center justify-between">
+        <h3 id="taskModalTitle" class="text-base font-bold">Thêm công việc mới</h3>
+        <button onclick="closeModal('taskModal')" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="taskForm" onsubmit="saveTaskItem(event)" class="p-5 space-y-4 max-h-[80vh] overflow-y-auto">
+        <input type="hidden" id="taskId" />
+
+        <div>
+          <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Tên công việc *</label>
+          <input type="text" id="taskTitle" required placeholder="VD: Hoàn thành bài tập tuần, Gửi báo cáo..." class="w-full bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/50" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="block text-xs font-medium text-slate-500 dark:text-slate-400">Phân loại</label>
+              <button type="button" onclick="openCategoryModal(null, 'taskCategory')" class="text-[11px] font-semibold text-blue-600 dark:text-blue-400 hover:underline">+ Tạo nhanh</button>
+            </div>
+            <select id="taskCategory" class="w-full bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 text-sm focus:outline-none">
+              <option value="uncategorized">Chưa phân loại</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Độ ưu tiên</label>
+            <select id="taskPriority" class="w-full bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 text-sm focus:outline-none">
+              <option value="high">Cao</option>
+              <option value="medium" selected>Trung bình</option>
+              <option value="low">Thấp</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Hạn chót (Ngày & Giờ)</label>
+            <input type="datetime-local" id="taskDue" class="w-full font-mono bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 text-xs focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Trạng thái</label>
+            <select id="taskStatus" class="w-full bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 text-sm focus:outline-none">
+              <option value="todo">Cần làm</option>
+              <option value="doing">Đang làm</option>
+              <option value="done">Hoàn thành</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Mô tả / Ghi chú</label>
+          <textarea id="taskNotes" rows="3" placeholder="Chi tiết công việc, tài liệu đính kèm..." class="w-full bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2 text-sm focus:outline-none resize-none"></textarea>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('taskModal')" class="px-4 py-2 rounded-xl text-sm font-medium bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700">Hủy</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-500 text-white shadow-sm">Lưu công việc</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 3. Edit Profile Name Modal -->
+  <div id="profileModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700 rounded-2xl w-full max-w-sm shadow-2xl p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold">Đổi tên hiển thị</h3>
+        <button onclick="closeModal('profileModal')" class="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form onsubmit="saveProfileName(event)" class="space-y-4">
+        <input type="text" id="profileNameInput" required maxlength="40" placeholder="Nhập tên của bạn..." class="w-full bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/50" />
+        <div class="flex justify-end gap-2">
+          <button type="button" onclick="closeModal('profileModal')" class="px-3.5 py-2 rounded-xl text-xs font-medium bg-slate-100 dark:bg-slate-800">Hủy</button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white">Cập nhật</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 4. Mobile Data Backup Modal -->
+  <div id="dataModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700 rounded-2xl w-full max-w-sm shadow-2xl p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold">Sao lưu & Dữ liệu</h3>
+        <button onclick="closeModal('dataModal')" class="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <p class="text-xs text-slate-500 dark:text-slate-400">Xuất file JSON (gồm cả phân loại, lịch và công việc) để đồng bộ giữa các thiết bị.</p>
+      <div class="space-y-2.5">
+        <button onclick="exportDataJSON(); closeModal('dataModal')" class="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium bg-blue-600 hover:bg-blue-500 text-white">
+          <i data-lucide="download" class="w-4 h-4"></i> Xuất dữ liệu (.JSON)
+        </button>
+        <button onclick="triggerImportJSON(); closeModal('dataModal')" class="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700">
+          <i data-lucide="upload" class="w-4 h-4"></i> Nhập dữ liệu (.JSON)
+        </button>
+        <button onclick="closeModal('dataModal'); confirmResetAllData()" class="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-500/20 border border-rose-500/20">
+          <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Đặt lại toàn bộ dữ liệu
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. Reusable Confirmation Modal (No browser confirm()) -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-[70] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700 rounded-2xl w-full max-w-sm shadow-2xl p-5 space-y-4">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-xl bg-rose-500/15 text-rose-500 flex items-center justify-center shrink-0">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 id="confirmTitle" class="text-base font-bold">Xác nhận</h3>
+          <p id="confirmMessage" class="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed"></p>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-1">
+        <button onclick="closeModal('confirmModal')" class="px-4 py-2 rounded-xl text-xs font-medium bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700">Hủy</button>
+        <button id="confirmActionBtn" class="px-4 py-2 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-500 text-white">Xác nhận</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. Supabase Cloud Sync Modal -->
+  <div id="supabaseModal" class="hidden fixed inset-0 z-[65] bg-black/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700 rounded-2xl w-full max-w-xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+      <!-- Modal Header -->
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-700/80 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center">
+            <i data-lucide="cloud" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-bold leading-tight">Kết nối & Đồng bộ Supabase</h3>
+            <p id="sbModalStatusSub" class="text-[11px] text-slate-500 dark:text-slate-400">Đồng bộ dữ liệu đa thiết bị theo thời gian thực</p>
+          </div>
+        </div>
+        <button onclick="closeModal('supabaseModal')" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Modal Scrollable Body -->
+      <div class="p-5 space-y-4 overflow-y-auto flex-1">
+        <!-- Common Project URL & Anon Key -->
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Supabase Project URL *</label>
+            <input type="url" id="sbUrlInput" placeholder="https://xxxx.supabase.co" class="w-full font-mono text-xs bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500/50" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Supabase Anon Public Key *</label>
+            <div class="relative">
+              <input type="password" id="sbKeyInput" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." class="w-full font-mono text-xs bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700 rounded-xl pl-3.5 pr-10 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500/50" />
+              <button type="button" onclick="toggleSbKeyVisibility()" class="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200" title="Ẩn/Hiện Key">
+                <i id="sbKeyEyeIcon" data-lucide="eye" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mode Tabs -->
+        <div class="grid grid-cols-2 gap-1.5 bg-slate-100 dark:bg-[#0f172a] p-1 rounded-xl border border-slate-200 dark:border-slate-800">
+          <button type="button" id="sbTabBtnSyncKey" onclick="switchSbModeTab('synckey')" class="py-2 px-3 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5">
+            <i data-lucide="key-round" class="w-3.5 h-3.5"></i> Mã đồng bộ nhanh
+          </button>
+          <button type="button" id="sbTabBtnAuth" onclick="switchSbModeTab('auth')" class="py-2 px-3 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5">
+            <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> Tài khoản Email
+          </button>
+        </div>
+
+        <!-- TAB 1: SYNC KEY MODE -->
+        <div id="sbTabSyncKey" class="space-y-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Mã đồng bộ cá nhân (Sync Key) *</label>
+            <div class="flex gap-2">
+              <input type="text" id="sbSyncKeyInput" placeholder="VD: cuong-planner-9x8k2m..." class="flex-1 font-mono text-xs bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500/50" />
+              <button type="button" onclick="generateRandomSyncKey()" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-medium shrink-0 flex items-center gap-1.5" title="Tạo mã ngẫu nhiên 16 ký tự">
+                <i data-lucide="dices" class="w-3.5 h-3.5"></i> Ngẫu nhiên
+              </button>
+            </div>
+            <p class="text-[11px] text-slate-400 mt-1">Dùng chung một mã này trên laptop và điện thoại để đồng bộ tức thì.</p>
+          </div>
+
+          <details class="rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-[#0f172a]/70 overflow-hidden">
+            <summary class="px-3.5 py-2.5 text-xs font-semibold cursor-pointer select-none flex items-center justify-between text-blue-600 dark:text-blue-400">
+              <span>Hướng dẫn & SQL tạo bảng planner_sync (chạy 1 lần)</span>
+              <i data-lucide="chevron-down" class="w-4 h-4"></i>
+            </summary>
+            <div class="px-3.5 pb-3.5 space-y-2 border-t border-slate-200 dark:border-slate-800 pt-2.5">
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">Vào Supabase Dashboard → <b>SQL Editor</b> → dán đoạn lệnh sau và bấm <b>Run</b>:</p>
+              <div class="relative">
+                <pre id="sqlSyncKeyCode" class="text-[11px] font-mono bg-slate-900 text-emerald-300 p-3 rounded-xl overflow-x-auto leading-relaxed">create table if not exists public.planner_sync (
+  sync_key text primary key,
+  payload jsonb not null,
+  updated_at timestamptz default now()
+);
+
+alter table public.planner_sync enable row level security;
+
+drop policy if exists "Allow sync_key read/write" on public.planner_sync;
+create policy "Allow sync_key read/write"
+on public.planner_sync for all
+using (true) with check (true);
+
+do $$
+begin
+  alter publication supabase_realtime add table public.planner_sync;
+exception when duplicate_object then
+  null;
+end $$;</pre>
+                <button type="button" onclick="copySqlBlock('sqlSyncKeyCode')" class="absolute top-2 right-2 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-medium flex items-center gap-1 border border-slate-700">
+                  <i data-lucide="copy" class="w-3 h-3"></i> Copy SQL
+                </button>
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <!-- TAB 2: EMAIL AUTH MODE -->
+        <div id="sbTabAuth" class="hidden space-y-3">
+          <div id="sbAuthLoggedInBox" class="hidden p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">Đã đăng nhập tài khoản</div>
+              <div id="sbAuthUserEmail" class="text-xs font-mono font-semibold truncate mt-0.5"></div>
+            </div>
+            <button type="button" onclick="sbSignOut()" class="px-3 py-1.5 rounded-lg bg-rose-500/15 text-rose-600 dark:text-rose-400 hover:bg-rose-500/25 text-xs font-semibold shrink-0">Đăng xuất</button>
+          </div>
+
+          <div id="sbAuthFormBox" class="space-y-2.5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Email</label>
+                <input type="email" id="sbAuthEmailInput" placeholder="ban@example.com" class="w-full text-xs bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500/50" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Mật khẩu</label>
+                <input type="password" id="sbAuthPassInput" placeholder="Ít nhất 6 ký tự" class="w-full text-xs bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500/50" />
+              </div>
+            </div>
+            <div class="flex gap-2">
+              <button type="button" onclick="sbSignIn()" class="flex-1 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold transition-colors">Đăng nhập</button>
+              <button type="button" onclick="sbSignUp()" class="flex-1 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold transition-colors">Đăng ký mới</button>
+            </div>
+          </div>
+
+          <details class="rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-[#0f172a]/70 overflow-hidden">
+            <summary class="px-3.5 py-2.5 text-xs font-semibold cursor-pointer select-none flex items-center justify-between text-blue-600 dark:text-blue-400">
+              <span>Hướng dẫn & SQL tạo bảng planner_user_data (RLS chặt chẽ)</span>
+              <i data-lucide="chevron-down" class="w-4 h-4"></i>
+            </summary>
+            <div class="px-3.5 pb-3.5 space-y-2 border-t border-slate-200 dark:border-slate-800 pt-2.5">
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">Chạy đoạn SQL sau trong Supabase <b>SQL Editor</b> (chỉ chủ tài khoản mới đọc/ghi được dữ liệu của mình):</p>
+              <div class="relative">
+                <pre id="sqlAuthCode" class="text-[11px] font-mono bg-slate-900 text-emerald-300 p-3 rounded-xl overflow-x-auto leading-relaxed">create table if not exists public.planner_user_data (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  payload jsonb not null,
+  updated_at timestamptz default now()
+);
+
+alter table public.planner_user_data enable row level security;
+
+create policy "Users manage own planner data"
+on public.planner_user_data for all
+using (auth.uid() = user_id)
+with check (auth.uid() = user_id);
+
+alter publication supabase_realtime add table public.planner_user_data;</pre>
+                <button type="button" onclick="copySqlBlock('sqlAuthCode')" class="absolute top-2 right-2 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-medium flex items-center gap-1 border border-slate-700">
+                  <i data-lucide="copy" class="w-3 h-3"></i> Copy SQL
+                </button>
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <!-- Auto-Sync Toggle -->
+        <div class="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 dark:bg-[#0f172a]/70 border border-slate-200 dark:border-slate-800">
+          <div>
+            <div class="text-xs font-semibold">Tự động đồng bộ (Auto-Sync & Realtime)</div>
+            <div class="text-[11px] text-slate-400">Tự đẩy lên Cloud sau 1.2 giây khi chỉnh sửa và tự nhận thay đổi từ máy khác</div>
+          </div>
+          <label class="relative inline-flex items-center cursor-pointer shrink-0 ml-3">
+            <input type="checkbox" id="sbAutoSyncToggle" checked onchange="toggleAutoSyncSetting(this.checked)" class="sr-only peer" />
+            <div class="w-10 h-5 bg-slate-300 dark:bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-5 after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-600"></div>
+          </label>
+        </div>
+
+        <!-- Quick Share Config to 2nd Device -->
+        <div class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/70 dark:bg-[#0f172a]/50 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold flex items-center gap-1.5">
+              <i data-lucide="smartphone" class="w-3.5 h-3.5 text-purple-500"></i> Kết nối máy thứ 2 trong 3 giây
+            </span>
+            <button type="button" onclick="copyShareCode()" class="px-2.5 py-1 rounded-lg bg-purple-500/15 hover:bg-purple-500/25 text-purple-600 dark:text-purple-400 text-[11px] font-semibold flex items-center gap-1">
+              <i data-lucide="share-2" class="w-3 h-3"></i> Copy mã kết nối
+            </button>
+          </div>
+          <div class="flex gap-2">
+            <input type="text" id="sbImportShareCode" placeholder="Dán mã kết nối từ máy khác vào đây..." class="flex-1 font-mono text-[11px] bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-purple-500/50" />
+            <button type="button" onclick="applyShareCode()" class="px-3 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-semibold shrink-0">Áp dụng</button>
+          </div>
+        </div>
+
+        <!-- Manual Pull / Push Actions -->
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="pullFromCloud(true)" class="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold transition-colors">
+            <i data-lucide="cloud-download" class="w-4 h-4 text-blue-500"></i> Kéo từ Cloud (Pull)
+          </button>
+          <button type="button" onclick="pushToCloud(true)" class="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold transition-colors">
+            <i data-lucide="cloud-upload" class="w-4 h-4 text-emerald-500"></i> Đẩy lên Cloud (Push)
+          </button>
+        </div>
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="px-5 py-3.5 border-t border-slate-200 dark:border-slate-700/80 flex items-center justify-between gap-2 shrink-0 bg-slate-50/70 dark:bg-[#0b1120]/50">
+        <button type="button" onclick="disconnectSupabase()" class="px-3.5 py-2 rounded-xl text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 transition-colors">Ngắt kết nối</button>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="closeModal('supabaseModal')" class="px-4 py-2 rounded-xl text-xs font-medium bg-slate-200/70 dark:bg-slate-800 hover:bg-slate-300/70 dark:hover:bg-slate-700">Đóng</button>
+          <button type="button" onclick="saveAndConnectSupabase()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white shadow-sm flex items-center gap-1.5">
+            <i data-lucide="plug-zap" class="w-3.5 h-3.5"></i> Kiểm tra & Lưu kết nối
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="fixed top-4 right-4 z-[80] flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+
+  <!-- ==================== APPLICATION JAVASCRIPT ==================== -->
+  <script>
+    // =========================================================================
+    // 0. CẤU HÌNH SUPABASE MẶC ĐỊNH (ĐÃ GẮN SẴN DỰ ÁN CỦA BẠN)
+    // =========================================================================
+    const DEFAULT_SUPABASE_CONFIG = {
+      url: 'https://tdrctqzjzhplmghvpsdd.supabase.co',
+      anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRkcmN0cXpqemhwbG1naHZwc2RkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc2NjA2MzMsImV4cCI6MjExMzIzNjYzM30.IDNLNufKgBD1zW9exGI45OgSSsR70RW7s7cK_2LC_Nc',
+      mode: 'synckey',
+      syncKey: 'tran-cuong-sync-2026',
+    };
+
+    // =========================================================================
+    // 1. CONSTANTS & CONFIGURATION
+    // =========================================================================
+    const STORAGE_KEY = 'lich_hoc_cong_viec_v2';
+    const SUPABASE_CONFIG_KEY = 'lich_hoc_cong_viec_supabase_cfg_v1';
+    const CLIENT_ID = 'client_' + Math.random().toString(36).slice(2, 10) + '_' + Date.now();
+
+    const UNCATEGORIZED = {
+      id: 'uncategorized',
+      name: 'Chưa phân loại',
+      color: '#64748b',
+    };
+
+    const PRESET_COLORS = [
+      '#3b82f6', '#8b5cf6', '#10b981', '#f59e0b', '#f43f5e', '#06b6d4',
+      '#6366f1', '#ec4899', '#14b8a6', '#f97316', '#84cc16', '#64748b',
+    ];
+
+    const DAYS_ORDER = [
+      { value: 1, short: 'T2', full: 'Thứ 2' },
+      { value: 2, short: 'T3', full: 'Thứ 3' },
+      { value: 3, short: 'T4', full: 'Thứ 4' },
+      { value: 4, short: 'T5', full: 'Thứ 5' },
+      { value: 5, short: 'T6', full: 'Thứ 6' },
+      { value: 6, short: 'T7', full: 'Thứ 7' },
+      { value: 0, short: 'CN', full: 'Chủ nhật' },
+    ];
+
+    const PRIORITIES = {
+      high:   { order: 1, label: 'Cao',        badge: 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30' },
+      medium: { order: 2, label: 'Trung bình', badge: 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30' },
+      low:    { order: 3, label: 'Thấp',       badge: 'bg-slate-500/15 text-slate-600 dark:text-slate-400 border-slate-500/30' },
+    };
+
+    // =========================================================================
+    // 2. APPLICATION & UI STATE
+    // =========================================================================
+    function createEmptyState() {
+      return {
+        profileName: 'Trần Cường',
+        theme: 'dark',
+        categories: [],
+        schedules: [],
+        tasks: [],
+        notes: '',
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return createEmptyState();
+        const parsed = JSON.parse(raw);
+        return {
+          profileName: parsed.profileName || 'Trần Cường',
+          theme: parsed.theme === 'light' ? 'light' : 'dark',
+          categories: Array.isArray(parsed.categories) ? parsed.categories : [],
+          schedules: Array.isArray(parsed.schedules) ? parsed.schedules : (Array.isArray(parsed.schedule) ? parsed.schedule : []),
+          tasks: Array.isArray(parsed.tasks) ? parsed.tasks : [],
+          notes: typeof parsed.notes === 'string' ? parsed.notes : (parsed.scratchpad || ''),
+        };
+      } catch (e) {
+        console.error('Lỗi đọc localStorage:', e);
+        return createEmptyState();
+      }
+    }
+
+    // Core persisted workspace state
+    let appState = loadState();
+
+    // Ephemeral UI & Pomodoro state
+    let currentView = 'dashboard';
+    let timetableCategoryFilter = 'all';
+    let selectedMobileDay = new Date().getDay();
+    let taskViewMode = 'list';
+    let taskSmartFilter = 'all';
+    let selectedCatColor = PRESET_COLORS[0];
+    let draggedTaskId = null;
+
+    let pomoConfig = { focus: 25, break: 5 };
+    let pomoPhase = 'focus';
+    let pomoRemaining = pomoConfig.focus * 60;
+    let pomoRunning = false;
+    let pomoInterval = null;
+    let pomoSessionsToday = 0;
+
+    // =========================================================================
+    // 3. STATE PERSISTENCE
+    // =========================================================================
+    function saveState(stateObj = appState, skipCloudPush = false) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(stateObj));
+      } catch (e) {
+        console.error('Lỗi lưu localStorage:', e);
+      }
+      if (!skipCloudPush) {
+        scheduleCloudPush();
+      }
+    }
+
+    // =========================================================================
+    // 4. CATEGORY HELPERS & COLOR STYLING
+    // =========================================================================
+    function getCategoryById(catId) {
+      if (!catId || catId === 'uncategorized') return UNCATEGORIZED;
+      const found = appState.categories.find(c => c.id === catId);
+      return found || UNCATEGORIZED;
+    }
+
+    function hexToRgba(hex, alpha = 0.15) {
+      let clean = (hex || '#64748b').replace('#', '');
+      if (clean.length === 3) clean = clean.split('').map(c => c + c).join('');
+      const num = parseInt(clean, 16);
+      if (isNaN(num)) return `rgba(100, 116, 139, ${alpha})`;
+      const r = (num >> 16) & 255;
+      const g = (num >> 8) & 255;
+      const b = num & 255;
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
+    function getCategoryBadgeStyle(color) {
+      return `background-color: ${hexToRgba(color, 0.16)}; color: ${color}; border: 1px solid ${hexToRgba(color, 0.35)};`;
+    }
+
+    function getCategoryItemCount(catId) {
+      const sCount = appState.schedules.filter(s => (s.category || 'uncategorized') === catId).length;
+      const tCount = appState.tasks.filter(t => (t.category || 'uncategorized') === catId).length;
+      return sCount + tCount;
+    }
+
+    // Populate all <select> dropdowns that list categories
+    function syncCategorySelects() {
+      const customOptions = appState.categories
+        .map(c => `<option value="${escapeHTML(c.id)}">${escapeHTML(c.name)}</option>`)
+        .join('');
+
+      const itemSelectIds = ['quickTaskCategory', 'schedCategory', 'taskCategory'];
+      itemSelectIds.forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const prev = el.value;
+        el.innerHTML = `<option value="uncategorized">Chưa phân loại</option>${customOptions}`;
+        if ([...el.options].some(o => o.value === prev)) {
+          el.value = prev;
+        } else {
+          el.value = 'uncategorized';
+        }
+      });
+
+      const taskFilterEl = document.getElementById('taskCategoryFilter');
+      if (taskFilterEl) {
+        const prev = taskFilterEl.value;
+        taskFilterEl.innerHTML = `<option value="all">Tất cả phân loại</option><option value="uncategorized">Chưa phân loại</option>${customOptions}`;
+        taskFilterEl.value = [...taskFilterEl.options].some(o => o.value === prev) ? prev : 'all';
+      }
+    }
+
+    // =========================================================================
+    // 5. CATEGORY CRUD & UI
+    // =========================================================================
+    function renderCategoryLists() {
+      const sidebarEl = document.getElementById('sidebarCategoryList');
+      const mobileEl = document.getElementById('mobileCategoryList');
+
+      if (appState.categories.length === 0) {
+        const emptyHtml = `
+          <div class="rounded-xl border border-dashed border-slate-200 dark:border-slate-800 p-3 text-center space-y-2">
+            <p class="text-[11px] text-slate-400">Chưa có phân loại nào</p>
+            <button onclick="openCategoryModal()" class="w-full py-1.5 px-2.5 rounded-lg bg-blue-500/10 hover:bg-blue-500/20 text-blue-600 dark:text-blue-400 text-[11px] font-semibold transition-colors">
+              + Thêm phân loại đầu tiên
+            </button>
+          </div>
+        `;
+        if (sidebarEl) sidebarEl.innerHTML = emptyHtml;
+        if (mobileEl) mobileEl.innerHTML = emptyHtml;
+        return;
+      }
+
+      const renderItems = (isMobile) => appState.categories.map(cat => {
+        const count = getCategoryItemCount(cat.id);
+        return `
+          <div class="group flex items-center justify-between gap-2 px-2 py-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800/70 transition-colors">
+            <button onclick="quickFilterByCategory('${cat.id}')" class="flex items-center gap-2 min-w-0 flex-1 text-left" title="Lọc theo ${escapeHTML(cat.name)}">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${escapeHTML(cat.color)}"></span>
+              <span class="truncate text-slate-700 dark:text-slate-300 font-medium">${escapeHTML(cat.name)}</span>
+              <span class="text-[10px] font-mono text-slate-400 ml-auto pr-1">${count}</span>
+            </button>
+            <div class="flex items-center gap-0.5 ${isMobile ? '' : 'opacity-0 group-hover:opacity-100'} transition-opacity shrink-0">
+              <button onclick="openCategoryModal('${cat.id}')" class="p-1 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-400 hover:text-blue-500" title="Sửa phân loại">
+                <i data-lucide="pencil" class="w-3 h-3"></i>
+              </button>
+              <button onclick="confirmDeleteCategory('${cat.id}')" class="p-1 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-400 hover:text-rose-500" title="Xóa phân loại">
+                <i data-lucide="trash-2" class="w-3 h-3"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      if (sidebarEl) sidebarEl.innerHTML = renderItems(false);
+      if (mobileEl) mobileEl.innerHTML = renderItems(true);
+    }
+
+    function quickFilterByCategory(catId) {
+      closeModal('mobileCategoriesModal');
+      if (currentView === 'tasks') {
+        document.getElementById('taskCategoryFilter').value = catId;
+        renderTasksView();
+      } else {
+        timetableCategoryFilter = catId;
+        switchView('timetable');
+      }
+    }
+
+    function openMobileCategoriesModal() {
+      renderCategoryLists();
+      openModal('mobileCategoriesModal');
+    }
+
+    function openCategoryModal(id = null, returnTargetSelectId = '') {
+      document.getElementById('categoryForm').reset();
+      document.getElementById('catReturnTarget').value = returnTargetSelectId || '';
+
+      if (id) {
+        const cat = appState.categories.find(c => c.id === id);
+        if (!cat) return;
+        document.getElementById('categoryModalTitle').textContent = 'Chỉnh sửa phân loại';
+        document.getElementById('catId').value = cat.id;
+        document.getElementById('catName').value = cat.name;
+        selectedCatColor = cat.color;
+      } else {
+        document.getElementById('categoryModalTitle').textContent = 'Thêm phân loại mới';
+        document.getElementById('catId').value = '';
+        selectedCatColor = PRESET_COLORS[appState.categories.length % PRESET_COLORS.length];
+      }
+
+      renderColorSwatches();
+      syncCustomColorInput(selectedCatColor);
+      openModal('categoryModal');
+      setTimeout(() => document.getElementById('catName').focus(), 50);
+    }
+
+    function renderColorSwatches() {
+      const container = document.getElementById('catColorSwatches');
+      container.innerHTML = PRESET_COLORS.map(hex => {
+        const active = selectedCatColor.toLowerCase() === hex.toLowerCase();
+        return `
+          <button type="button" onclick="selectPresetColor('${hex}')" class="h-8 rounded-lg transition-transform hover:scale-105 flex items-center justify-center ${active ? 'ring-2 ring-offset-2 ring-blue-500 dark:ring-offset-[#1e293b]' : ''}" style="background-color: ${hex}" title="${hex}">
+            ${active ? '<i data-lucide="check" class="w-4 h-4 text-white"></i>' : ''}
+          </button>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    function selectPresetColor(hex) {
+      selectedCatColor = hex;
+      syncCustomColorInput(hex);
+      renderColorSwatches();
+    }
+
+    function syncCustomColorInput(hex) {
+      selectedCatColor = hex;
+      document.getElementById('catCustomColor').value = hex;
+      document.getElementById('catColorHexLabel').textContent = hex.toUpperCase();
+      const preview = document.getElementById('catPreviewBadge');
+      const nameVal = document.getElementById('catName').value.trim() || 'Xem trước';
+      preview.textContent = nameVal;
+      preview.setAttribute('style', getCategoryBadgeStyle(hex));
+    }
+
+    function saveCategoryItem(e) {
+      e.preventDefault();
+      const id = document.getElementById('catId').value;
+      const name = document.getElementById('catName').value.trim();
+      const returnTarget = document.getElementById('catReturnTarget').value;
+      if (!name) return;
+
+      let savedId = id;
+      if (id) {
+        const idx = appState.categories.findIndex(c => c.id === id);
+        if (idx !== -1) {
+          appState.categories[idx] = { ...appState.categories[idx], name, color: selectedCatColor };
+        }
+        showToast('Đã cập nhật phân loại!');
+      } else {
+        savedId = 'cat_' + Date.now();
+        appState.categories.push({ id: savedId, name, color: selectedCatColor });
+        showToast('Đã thêm phân loại mới!');
+      }
+
+      saveState();
+      closeModal('categoryModal');
+      renderAll();
+
+      // If created quickly from Schedule or Task modal, auto-select it
+      if (returnTarget) {
+        const selectEl = document.getElementById(returnTarget);
+        if (selectEl) selectEl.value = savedId;
+      }
+    }
+
+    function confirmDeleteCategory(id) {
+      const cat = appState.categories.find(c => c.id === id);
+      if (!cat) return;
+      showConfirm(
+        'Xóa phân loại?',
+        `Bạn có chắc muốn xóa phân loại "${cat.name}"? Mọi lịch học và công việc thuộc phân loại này sẽ tự động chuyển về "Chưa phân loại" và không bị mất.`,
+        () => {
+          appState.categories = appState.categories.filter(c => c.id !== id);
+          appState.schedules.forEach(s => { if (s.category === id) s.category = 'uncategorized'; });
+          appState.tasks.forEach(t => { if (t.category === id) t.category = 'uncategorized'; });
+          if (timetableCategoryFilter === id) timetableCategoryFilter = 'all';
+          saveState();
+          renderAll();
+          showToast('Đã xóa phân loại và chuyển các mục liên quan về Chưa phân loại.', 'info');
+        }
+      );
+    }
+
+    // =========================================================================
+    // 6. UTILITIES (TIME, ESCAPE HTML, TOAST, MODAL, AUDIO)
+    // =========================================================================
+    function escapeHTML(str = '') {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function timeToMinutes(hhmm) {
+      if (!hhmm) return 0;
+      const [h, m] = hhmm.split(':').map(Number);
+      return h * 60 + m;
+    }
+
+    function formatMinutesDiff(mins) {
+      if (mins < 60) return `${mins} phút`;
+      const h = Math.floor(mins / 60);
+      const m = mins % 60;
+      return m === 0 ? `${h} giờ` : `${h} giờ ${m} phút`;
+    }
+
+    function getDayName(dayNum) {
+      const found = DAYS_ORDER.find(d => d.value === Number(dayNum));
+      return found ? found.full : '';
+    }
+
+    function formatDueDisplay(dueStr) {
+      if (!dueStr) return 'Không có hạn';
+      const d = new Date(dueStr);
+      if (isNaN(d.getTime())) return dueStr;
+      const dd = String(d.getDate()).padStart(2, '0');
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const hh = String(d.getHours()).padStart(2, '0');
+      const min = String(d.getMinutes()).padStart(2, '0');
+      return `${dd}/${mm} • ${hh}:${min}`;
+    }
+
+    function isTaskToday(dueStr) {
+      if (!dueStr) return false;
+      const d = new Date(dueStr);
+      const now = new Date();
+      return d.getFullYear() === now.getFullYear() &&
+             d.getMonth() === now.getMonth() &&
+             d.getDate() === now.getDate();
+    }
+
+    function isTaskOverdue(task) {
+      if (!task.due || task.status === 'done') return false;
+      return new Date(task.due).getTime() < Date.now();
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      const colors = {
+        success: 'bg-emerald-600 text-white',
+        info: 'bg-blue-600 text-white',
+        warning: 'bg-amber-500 text-slate-950',
+        error: 'bg-rose-600 text-white',
+      };
+      toast.className = `toast-enter pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-xs font-medium flex items-center gap-2 ${colors[type] || colors.info}`;
+      toast.innerHTML = `<span>${escapeHTML(message)}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateX(20px)';
+        toast.style.transition = 'all 0.2s ease';
+        setTimeout(() => toast.remove(), 220);
+      }, 2800);
+    }
+
+    function openModal(id) {
+      document.getElementById(id).classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    function showConfirm(title, message, onConfirm) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+      const btn = document.getElementById('confirmActionBtn');
+      const newBtn = btn.cloneNode(true);
+      btn.parentNode.replaceChild(newBtn, btn);
+      newBtn.addEventListener('click', () => {
+        closeModal('confirmModal');
+        onConfirm();
+      });
+      openModal('confirmModal');
+    }
+
+    function playCompletionChime() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        const ctx = new AudioCtx();
+        const notes = [523.25, 659.25, 783.99];
+        notes.forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, ctx.currentTime + idx * 0.14);
+          gain.gain.setValueAtTime(0.001, ctx.currentTime + idx * 0.14);
+          gain.gain.exponentialRampToValueAtTime(0.18, ctx.currentTime + idx * 0.14 + 0.04);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.14 + 0.5);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + idx * 0.14);
+          osc.stop(ctx.currentTime + idx * 0.14 + 0.55);
+        });
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // 7. THEME, PROFILE & NAVIGATION
+    // =========================================================================
+    function applyTheme() {
+      const html = document.documentElement;
+      const isDark = appState.theme === 'dark';
+      html.classList.toggle('dark', isDark);
+
+      const desktopLabel = document.getElementById('themeLabelDesktop');
+      const desktopIcon = document.getElementById('themeIconDesktop');
+      const mobileIcon = document.getElementById('themeIconMobile');
+
+      if (desktopLabel) desktopLabel.textContent = isDark ? 'Chế độ Sáng' : 'Chế độ Tối';
+      if (desktopIcon) desktopIcon.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
+      if (mobileIcon) mobileIcon.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
+      lucide.createIcons();
+    }
+
+    function toggleTheme() {
+      appState.theme = appState.theme === 'dark' ? 'light' : 'dark';
+      saveState();
+      applyTheme();
+    }
+
+    function renderProfile() {
+      const name = appState.profileName || 'Trần Cường';
+      document.title = `Lịch Học & Công Việc — ${name}`;
+      document.getElementById('sidebarProfileName').textContent = name;
+      document.getElementById('mobileProfileName').textContent = name;
+      document.getElementById('dashboardProfileName').textContent = name;
+    }
+
+    function openProfileModal() {
+      document.getElementById('profileNameInput').value = appState.profileName || '';
+      openModal('profileModal');
+    }
+
+    function saveProfileName(e) {
+      e.preventDefault();
+      const val = document.getElementById('profileNameInput').value.trim();
+      if (!val) return;
+      appState.profileName = val;
+      saveState();
+      renderProfile();
+      closeModal('profileModal');
+      showToast('Đã cập nhật tên hiển thị!');
+    }
+
+    function switchView(viewName) {
+      currentView = viewName;
+      ['dashboard', 'timetable', 'tasks', 'focus'].forEach(v => {
+        document.getElementById(`view-${v}`).classList.toggle('hidden', v !== viewName);
+      });
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.nav === viewName;
+        btn.className = `nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all ${
+          active
+            ? 'bg-blue-600/15 text-blue-600 dark:text-blue-400 font-semibold'
+            : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/70 hover:text-slate-900 dark:hover:text-slate-200'
+        }`;
+      });
+
+      document.querySelectorAll('.nav-mobile-btn').forEach(btn => {
+        const active = btn.dataset.navMobile === viewName;
+        btn.className = `nav-mobile-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-medium transition-colors ${
+          active ? 'text-blue-600 dark:text-blue-400' : 'text-slate-500 dark:text-slate-400'
+        }`;
+      });
+
+      renderAll();
+    }
+
+    // =========================================================================
+    // 8. LIVE CLOCK & DASHBOARD RENDERING
+    // =========================================================================
+    function updateLiveClock() {
+      const now = new Date();
+      const hours = now.getHours();
+      const mins = String(now.getMinutes()).padStart(2, '0');
+      const secs = String(now.getSeconds()).padStart(2, '0');
+      const hh = String(hours).padStart(2, '0');
+
+      const clockEl = document.getElementById('liveClockText');
+      if (clockEl) clockEl.textContent = `${hh}:${mins}:${secs}`;
+
+      const dayNames = ['Chủ nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'];
+      const dateStr = `${dayNames[now.getDay()]}, ngày ${now.getDate()} tháng ${now.getMonth() + 1}, ${now.getFullYear()}`;
+      const dateEl = document.getElementById('liveDateText');
+      if (dateEl) dateEl.textContent = dateStr;
+
+      let greeting = 'Chào buổi tối';
+      if (hours >= 5 && hours < 11) greeting = 'Chào buổi sáng';
+      else if (hours >= 11 && hours < 14) greeting = 'Chào buổi trưa';
+      else if (hours >= 14 && hours < 18) greeting = 'Chào buổi chiều';
+      const greetEl = document.getElementById('dynamicGreeting');
+      if (greetEl) greetEl.textContent = greeting;
+
+      if (now.getSeconds() === 0 || now.getSeconds() === 30) {
+        renderLiveUpcomingCard();
+      }
+    }
+
+    function renderLocationText(loc) {
+      const escaped = escapeHTML(loc);
+      if (/^https?:\/\//i.test(loc.trim())) {
+        return `<a href="${escaped}" target="_blank" rel="noopener noreferrer" class="text-blue-500 hover:underline truncate max-w-[200px] inline-block align-bottom">${escaped}</a>`;
+      }
+      return escaped;
+    }
+
+    function renderLiveUpcomingCard() {
+      const container = document.getElementById('liveUpcomingCard');
+      const now = new Date();
+      const todayDay = now.getDay();
+      const nowMins = now.getHours() * 60 + now.getMinutes();
+
+      const todayItems = appState.schedules
+        .filter(item => Number(item.day) === todayDay)
+        .sort((a, b) => timeToMinutes(a.start) - timeToMinutes(b.start));
+
+      const liveItem = todayItems.find(item => nowMins >= timeToMinutes(item.start) && nowMins < timeToMinutes(item.end));
+      const nextItem = todayItems.find(item => timeToMinutes(item.start) > nowMins);
+
+      if (liveItem) {
+        const cat = getCategoryById(liveItem.category);
+        const remaining = timeToMinutes(liveItem.end) - nowMins;
+        container.className = 'rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-5 shadow-sm transition-all';
+        container.innerHTML = `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="space-y-1.5">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-emerald-500 text-white">
+                  <span class="w-1.5 h-1.5 rounded-full bg-white animate-ping"></span> Đang diễn ra
+                </span>
+                <span class="text-xs font-medium px-2 py-0.5 rounded-md" style="${getCategoryBadgeStyle(cat.color)}">${escapeHTML(cat.name)}</span>
+              </div>
+              <h3 class="text-lg font-bold text-slate-900 dark:text-white">${escapeHTML(liveItem.title)}</h3>
+              <div class="flex flex-wrap items-center gap-3 text-xs text-slate-600 dark:text-slate-300">
+                <span class="font-mono font-semibold">${liveItem.start} – ${liveItem.end}</span>
+                ${liveItem.location ? `<span class="flex items-center gap-1"><i data-lucide="map-pin" class="w-3.5 h-3.5"></i> ${renderLocationText(liveItem.location)}</span>` : ''}
+              </div>
+            </div>
+            <div class="bg-white/80 dark:bg-[#0f172a]/80 border border-emerald-500/30 rounded-xl px-4 py-2.5 text-left sm:text-right shrink-0">
+              <div class="text-[11px] text-slate-500 dark:text-slate-400">Còn lại</div>
+              <div class="font-mono text-lg font-bold text-emerald-600 dark:text-emerald-400">${formatMinutesDiff(remaining)}</div>
+            </div>
+          </div>
+        `;
+      } else if (nextItem) {
+        const cat = getCategoryById(nextItem.category);
+        const diff = timeToMinutes(nextItem.start) - nowMins;
+        container.className = 'rounded-2xl border border-blue-500/30 bg-blue-500/10 p-5 shadow-sm transition-all';
+        container.innerHTML = `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="space-y-1.5">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-blue-600 text-white">
+                  Sắp diễn ra
+                </span>
+                <span class="text-xs font-medium px-2 py-0.5 rounded-md" style="${getCategoryBadgeStyle(cat.color)}">${escapeHTML(cat.name)}</span>
+              </div>
+              <h3 class="text-lg font-bold text-slate-900 dark:text-white">${escapeHTML(nextItem.title)}</h3>
+              <div class="flex flex-wrap items-center gap-3 text-xs text-slate-600 dark:text-slate-300">
+                <span class="font-mono font-semibold">${nextItem.start} – ${nextItem.end}</span>
+                ${nextItem.location ? `<span class="flex items-center gap-1"><i data-lucide="map-pin" class="w-3.5 h-3.5"></i> ${renderLocationText(nextItem.location)}</span>` : ''}
+              </div>
+            </div>
+            <div class="bg-white/80 dark:bg-[#0f172a]/80 border border-blue-500/30 rounded-xl px-4 py-2.5 text-left sm:text-right shrink-0">
+              <div class="text-[11px] text-slate-500 dark:text-slate-400">Bắt đầu sau</div>
+              <div class="font-mono text-lg font-bold text-blue-600 dark:text-blue-400">${formatMinutesDiff(diff)}</div>
+            </div>
+          </div>
+        `;
+      } else {
+        container.className = 'rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#1e293b]/50 p-5 shadow-sm';
+        container.innerHTML = `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-3 text-slate-500 dark:text-slate-400">
+              <div class="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-500 flex items-center justify-center shrink-0">
+                <i data-lucide="sparkles" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h3 class="text-sm font-semibold text-slate-800 dark:text-slate-200">Hôm nay chưa có lịch cố định nào sắp tới</h3>
+                <p class="text-xs mt-0.5">Hãy thêm thời khóa biểu tuần hoặc tạo các phân loại riêng để bắt đầu.</p>
+              </div>
+            </div>
+            <button onclick="openScheduleModal()" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold shrink-0 self-start sm:self-center">
+              + Thêm lịch hôm nay
+            </button>
+          </div>
+        `;
+      }
+      lucide.createIcons();
+    }
+
+    function renderDashboard() {
+      renderLiveUpcomingCard();
+
+      const todayDay = new Date().getDay();
+      const todaySchedule = appState.schedules
+        .filter(s => Number(s.day) === todayDay)
+        .sort((a, b) => timeToMinutes(a.start) - timeToMinutes(b.start));
+
+      const totalTasks = appState.tasks.length;
+      const doneTasks = appState.tasks.filter(t => t.status === 'done').length;
+      const pendingTasks = totalTasks - doneTasks;
+      const overdueTasks = appState.tasks.filter(t => isTaskOverdue(t)).length;
+      const rate = totalTasks === 0 ? 0 : Math.round((doneTasks / totalTasks) * 100);
+
+      document.getElementById('metricTodaySchedule').textContent = todaySchedule.length;
+      document.getElementById('metricPendingTasks').textContent = pendingTasks;
+      document.getElementById('metricDoneTasks').textContent = doneTasks;
+      document.getElementById('metricCompletionSub').textContent = `${rate}% tổng công việc`;
+      document.getElementById('metricOverdueTasks').textContent = overdueTasks;
+      document.getElementById('sidebarTaskBadge').textContent = pendingTasks;
+      document.getElementById('dashboardTodayLabel').textContent = `${getDayName(todayDay)} • ${todaySchedule.length} lịch trình`;
+
+      // Today's Timeline
+      const timelineEl = document.getElementById('dashboardTodayTimeline');
+      if (todaySchedule.length === 0) {
+        timelineEl.innerHTML = `
+          <div class="text-center py-10 text-slate-400 text-sm border border-dashed border-slate-200 dark:border-slate-800 rounded-xl space-y-2">
+            <i data-lucide="calendar-plus" class="w-8 h-8 mx-auto opacity-50"></i>
+            <p>Chưa có lịch trình nào cho ${getDayName(todayDay)}.</p>
+            <button onclick="openScheduleModal(null, ${todayDay})" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 text-xs font-semibold hover:bg-blue-500/20">
+              + Thêm lịch ngay
+            </button>
+          </div>`;
+      } else {
+        const nowMins = new Date().getHours() * 60 + new Date().getMinutes();
+        timelineEl.innerHTML = todaySchedule.map(item => {
+          const cat = getCategoryById(item.category);
+          const isPast = nowMins >= timeToMinutes(item.end);
+          const isNow = nowMins >= timeToMinutes(item.start) && nowMins < timeToMinutes(item.end);
+          return `
+            <div class="group flex items-start gap-3 p-3.5 rounded-xl border transition-all ${
+              isNow
+                ? 'bg-emerald-500/10 border-emerald-500/40'
+                : 'bg-slate-50 dark:bg-[#0f172a]/70 border-slate-200/80 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
+            } ${isPast ? 'opacity-60' : ''}">
+              <div class="font-mono text-xs font-semibold text-slate-600 dark:text-slate-300 w-20 shrink-0 pt-0.5">
+                <div>${item.start}</div>
+                <div class="text-[11px] text-slate-400">${item.end}</div>
+              </div>
+              <div class="w-1 self-stretch rounded-full shrink-0" style="background-color: ${escapeHTML(cat.color)}"></div>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <h4 class="text-sm font-semibold truncate">${escapeHTML(item.title)}</h4>
+                  <span class="text-[10px] font-medium px-2 py-0.5 rounded-md" style="${getCategoryBadgeStyle(cat.color)}">${escapeHTML(cat.name)}</span>
+                </div>
+                ${item.location ? `<p class="text-xs text-slate-500 dark:text-slate-400 mt-1 flex items-center gap-1"><i data-lucide="map-pin" class="w-3 h-3 shrink-0"></i> ${renderLocationText(item.location)}</p>` : ''}
+                ${item.notes ? `<p class="text-xs text-slate-400 mt-1 line-clamp-1">${escapeHTML(item.notes)}</p>` : ''}
+              </div>
+              <button onclick="openScheduleModal('${item.id}')" class="opacity-0 group-hover:opacity-100 p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-400 transition-opacity" title="Chỉnh sửa">
+                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Priority Pending Tasks
+      const priorityEl = document.getElementById('dashboardPriorityTasks');
+      const topTasks = appState.tasks
+        .filter(t => t.status !== 'done')
+        .sort((a, b) => {
+          const pDiff = (PRIORITIES[a.priority]?.order || 2) - (PRIORITIES[b.priority]?.order || 2);
+          if (pDiff !== 0) return pDiff;
+          return (a.due ? new Date(a.due).getTime() : Infinity) - (b.due ? new Date(b.due).getTime() : Infinity);
+        })
+        .slice(0, 5);
+
+      if (topTasks.length === 0) {
+        priorityEl.innerHTML = `
+          <div class="text-center py-10 text-slate-400 text-sm border border-dashed border-slate-200 dark:border-slate-800 rounded-xl space-y-2">
+            <i data-lucide="clipboard-list" class="w-8 h-8 mx-auto opacity-50"></i>
+            <p>Chưa có công việc nào cần làm.</p>
+            <button onclick="openTaskModal()" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 text-xs font-semibold hover:bg-blue-500/20">
+              + Tạo công việc đầu tiên
+            </button>
+          </div>`;
+      } else {
+        priorityEl.innerHTML = topTasks.map(task => {
+          const cat = getCategoryById(task.category);
+          const prio = PRIORITIES[task.priority] || PRIORITIES.medium;
+          const overdue = isTaskOverdue(task);
+          return `
+            <div class="flex items-start gap-2.5 p-3 rounded-xl bg-slate-50 dark:bg-[#0f172a]/70 border border-slate-200/80 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 transition-colors">
+              <button onclick="toggleTaskDone('${task.id}')" class="mt-0.5 w-5 h-5 rounded-md border-2 border-slate-300 dark:border-slate-600 hover:border-emerald-500 flex items-center justify-center shrink-0 transition-colors" title="Đánh dấu hoàn thành"></button>
+              <div class="flex-1 min-w-0">
+                <div class="text-sm font-medium leading-snug truncate">${escapeHTML(task.title)}</div>
+                <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
+                  <span class="text-[10px] font-medium px-1.5 py-0.5 rounded" style="${getCategoryBadgeStyle(cat.color)}">${escapeHTML(cat.name)}</span>
+                  <span class="text-[10px] font-medium px-1.5 py-0.5 rounded border ${prio.badge}">${prio.label}</span>
+                  ${task.due ? `<span class="text-[10px] font-mono ${overdue ? 'text-rose-500 font-semibold' : 'text-slate-400'}">${overdue ? 'Quá hạn • ' : ''}${formatDueDisplay(task.due)}</span>` : ''}
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    function handleQuickAddTask(e) {
+      e.preventDefault();
+      const titleInput = document.getElementById('quickTaskTitle');
+      const category = document.getElementById('quickTaskCategory').value || 'uncategorized';
+      const title = titleInput.value.trim();
+      if (!title) return;
+
+      appState.tasks.unshift({
+        id: 't_' + Date.now(),
+        title,
+        category,
+        priority: 'medium',
+        due: '',
+        status: 'todo',
+        notes: '',
+      });
+      titleInput.value = '';
+      saveState();
+      renderAll();
+      showToast('Đã thêm công việc mới!');
+    }
+
+    // =========================================================================
+    // 9. WEEKLY TIMETABLE VIEW & CRUD
+    // =========================================================================
+    function renderTimetableView() {
+      const filterEl = document.getElementById('timetableCategoryFilters');
+      const pills = [
+        { id: 'all', name: 'Tất cả', color: '#64748b' },
+        ...appState.categories,
+        UNCATEGORIZED,
+      ];
+      filterEl.innerHTML = pills.map(p => {
+        const active = timetableCategoryFilter === p.id;
+        return `
+          <button onclick="setTimetableFilter('${p.id}')" class="px-3 py-1.5 rounded-xl text-xs font-medium border transition-all flex items-center gap-1.5 ${
+            active
+              ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
+              : 'bg-white dark:bg-[#1e293b]/70 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-700'
+          }">
+            <span class="w-2 h-2 rounded-full" style="background-color: ${active ? '#ffffff' : escapeHTML(p.color)}"></span>
+            <span>${escapeHTML(p.name)}</span>
+          </button>
+        `;
+      }).join('');
+
+      const filtered = appState.schedules.filter(s => {
+        if (timetableCategoryFilter === 'all') return true;
+        return (s.category || 'uncategorized') === timetableCategoryFilter;
+      });
+      const todayDay = new Date().getDay();
+
+      // Mobile Day Selector
+      const mobileStrip = document.getElementById('mobileDaySelector');
+      mobileStrip.innerHTML = DAYS_ORDER.map(d => {
+        const active = selectedMobileDay === d.value;
+        const isToday = todayDay === d.value;
+        const count = filtered.filter(s => Number(s.day) === d.value).length;
+        return `
+          <button onclick="selectMobileDay(${d.value})" class="flex flex-col items-center py-2 rounded-xl text-xs font-semibold transition-all ${
+            active
+              ? 'bg-blue-600 text-white shadow-sm'
+              : isToday
+                ? 'bg-blue-500/10 text-blue-600 dark:text-blue-400'
+                : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+          }">
+            <span>${d.short}</span>
+            <span class="text-[10px] font-mono mt-0.5 ${active ? 'text-blue-100' : 'opacity-60'}">${count > 0 ? count : '·'}</span>
+          </button>
+        `;
+      }).join('');
+
+      // Mobile Single-Day Content
+      const mobileContent = document.getElementById('timetableMobileContent');
+      const mobileItems = filtered
+        .filter(s => Number(s.day) === selectedMobileDay)
+        .sort((a, b) => timeToMinutes(a.start) - timeToMinutes(b.start));
+
+      if (mobileItems.length === 0) {
+        mobileContent.innerHTML = `
+          <div class="bg-white dark:bg-[#1e293b]/60 border border-dashed border-slate-200 dark:border-slate-800 rounded-2xl p-8 text-center text-slate-400 text-sm space-y-2">
+            <p>Chưa có lịch trình nào vào ${getDayName(selectedMobileDay)}.</p>
+            <button onclick="openScheduleModal(null, ${selectedMobileDay})" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 text-xs font-semibold">
+              + Thêm lịch vào ${getDayName(selectedMobileDay)}
+            </button>
+          </div>`;
+      } else {
+        const groups = [
+          { label: 'Buổi Sáng', icon: 'sunrise', items: mobileItems.filter(i => timeToMinutes(i.start) < 720) },
+          { label: 'Buổi Chiều', icon: 'sun', items: mobileItems.filter(i => timeToMinutes(i.start) >= 720 && timeToMinutes(i.start) < 1080) },
+          { label: 'Buổi Tối', icon: 'moon', items: mobileItems.filter(i => timeToMinutes(i.start) >= 1080) },
+        ].filter(g => g.items.length > 0);
+
+        mobileContent.innerHTML = groups.map(g => `
+          <div class="space-y-2.5">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5 px-1">
+              <i data-lucide="${g.icon}" class="w-3.5 h-3.5"></i> ${g.label}
+            </h4>
+            ${g.items.map(item => renderScheduleCard(item, false)).join('')}
+          </div>
+        `).join('');
+      }
+
+      // Desktop 7-Column Grid
+      const desktopGrid = document.getElementById('timetableDesktopGrid');
+      desktopGrid.innerHTML = DAYS_ORDER.map(d => {
+        const isToday = todayDay === d.value;
+        const dayItems = filtered
+          .filter(s => Number(s.day) === d.value)
+          .sort((a, b) => timeToMinutes(a.start) - timeToMinutes(b.start));
+
+        return `
+          <div class="bg-white dark:bg-[#1e293b]/60 border rounded-2xl p-2.5 flex flex-col min-h-[420px] ${
+            isToday ? 'border-blue-500/60 ring-1 ring-blue-500/20' : 'border-slate-200 dark:border-slate-800'
+          }">
+            <div class="flex items-center justify-between px-1.5 pb-2.5 mb-2.5 border-b border-slate-200 dark:border-slate-800">
+              <span class="text-xs font-bold ${isToday ? 'text-blue-600 dark:text-blue-400' : 'text-slate-700 dark:text-slate-200'}">
+                ${d.full} ${isToday ? '•' : ''}
+              </span>
+              <button onclick="openScheduleModal(null, ${d.value})" class="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-blue-500" title="Thêm lịch vào ${d.full}">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+            <div class="space-y-2 flex-1">
+              ${dayItems.length === 0
+                ? `<div class="text-[11px] text-slate-400 dark:text-slate-600 text-center py-8">Trống</div>`
+                : dayItems.map(item => renderScheduleCard(item, true)).join('')
+              }
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderScheduleCard(item, compact = false) {
+      const cat = getCategoryById(item.category);
+      return `
+        <div class="group relative rounded-xl border p-2.5 transition-all bg-slate-50 dark:bg-[#0f172a]/80 border-slate-200/80 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-600" style="border-left: 3px solid ${escapeHTML(cat.color)}">
+          <div class="flex items-center justify-between gap-1 mb-1">
+            <span class="font-mono text-[11px] font-semibold" style="color: ${escapeHTML(cat.color)}">${item.start}–${item.end}</span>
+            <div class="flex items-center gap-0.5 ${compact ? 'opacity-0 group-hover:opacity-100' : ''} transition-opacity">
+              <button onclick="openScheduleModal('${item.id}')" class="p-1 rounded hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-400 hover:text-blue-500" title="Sửa">
+                <i data-lucide="pencil" class="w-3 h-3"></i>
+              </button>
+              <button onclick="confirmDeleteSchedule('${item.id}')" class="p-1 rounded hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-400 hover:text-rose-500" title="Xóa">
+                <i data-lucide="trash-2" class="w-3 h-3"></i>
+              </button>
+            </div>
+          </div>
+          <div class="text-xs font-semibold leading-snug text-slate-900 dark:text-slate-100">${escapeHTML(item.title)}</div>
+          <div class="mt-1.5 flex items-center gap-1.5 flex-wrap">
+            <span class="text-[10px] font-medium px-1.5 py-0.5 rounded" style="${getCategoryBadgeStyle(cat.color)}">${escapeHTML(cat.name)}</span>
+          </div>
+          ${item.location ? `<div class="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5 truncate" title="${escapeHTML(item.location)}">${renderLocationText(item.location)}</div>` : ''}
+        </div>
+      `;
+    }
+
+    function setTimetableFilter(catId) {
+      timetableCategoryFilter = catId;
+      renderTimetableView();
+      lucide.createIcons();
+    }
+
+    function selectMobileDay(dayVal) {
+      selectedMobileDay = dayVal;
+      renderTimetableView();
+      lucide.createIcons();
+    }
+
+    function openScheduleModal(id = null, defaultDay = null) {
+      syncCategorySelects();
+      document.getElementById('scheduleForm').reset();
+      document.getElementById('schedConflictAlert').classList.add('hidden');
+
+      if (id) {
+        const item = appState.schedules.find(s => s.id === id);
+        if (!item) return;
+        document.getElementById('scheduleModalTitle').textContent = 'Chỉnh sửa lịch';
+        document.getElementById('schedId').value = item.id;
+        document.getElementById('schedTitle').value = item.title;
+        document.getElementById('schedDay').value = item.day;
+        document.getElementById('schedCategory').value = item.category || 'uncategorized';
+        document.getElementById('schedStart').value = item.start;
+        document.getElementById('schedEnd').value = item.end;
+        document.getElementById('schedLocation').value = item.location || '';
+        document.getElementById('schedNotes').value = item.notes || '';
+      } else {
+        document.getElementById('scheduleModalTitle').textContent = 'Thêm lịch mới';
+        document.getElementById('schedId').value = '';
+        document.getElementById('schedDay').value = defaultDay !== null ? defaultDay : new Date().getDay();
+        document.getElementById('schedCategory').value = 'uncategorized';
+        document.getElementById('schedStart').value = '08:00';
+        document.getElementById('schedEnd').value = '10:00';
+      }
+      checkScheduleConflict();
+      openModal('scheduleModal');
+    }
+
+    function checkScheduleConflict() {
+      const id = document.getElementById('schedId').value;
+      const day = Number(document.getElementById('schedDay').value);
+      const start = document.getElementById('schedStart').value;
+      const end = document.getElementById('schedEnd').value;
+      const alertBox = document.getElementById('schedConflictAlert');
+
+      if (!start || !end) {
+        alertBox.classList.add('hidden');
+        return false;
+      }
+
+      const sMin = timeToMinutes(start);
+      const eMin = timeToMinutes(end);
+      if (eMin <= sMin) {
+        document.getElementById('schedConflictText').textContent = 'Giờ kết thúc phải lớn hơn giờ bắt đầu.';
+        alertBox.classList.remove('hidden');
+        return true;
+      }
+
+      const conflict = appState.schedules.find(item => {
+        if (item.id === id) return false;
+        if (Number(item.day) !== day) return false;
+        const iStart = timeToMinutes(item.start);
+        const iEnd = timeToMinutes(item.end);
+        return sMin < iEnd && eMin > iStart;
+      });
+
+      if (conflict) {
+        document.getElementById('schedConflictText').textContent = `Cảnh báo trùng lịch với "${conflict.title}" (${conflict.start} – ${conflict.end}) vào ${getDayName(day)}!`;
+        alertBox.classList.remove('hidden');
+        return true;
+      }
+
+      alertBox.classList.add('hidden');
+      return false;
+    }
+
+    function saveScheduleItem(e) {
+      e.preventDefault();
+      const id = document.getElementById('schedId').value;
+      const start = document.getElementById('schedStart').value;
+      const end = document.getElementById('schedEnd').value;
+
+      if (timeToMinutes(end) <= timeToMinutes(start)) {
+        showToast('Giờ kết thúc phải lớn hơn giờ bắt đầu!', 'error');
+        return;
+      }
+
+      const payload = {
+        id: id || 's_' + Date.now(),
+        title: document.getElementById('schedTitle').value.trim(),
+        day: Number(document.getElementById('schedDay').value),
+        category: document.getElementById('schedCategory').value || 'uncategorized',
+        start,
+        end,
+        location: document.getElementById('schedLocation').value.trim(),
+        notes: document.getElementById('schedNotes').value.trim(),
+      };
+
+      if (id) {
+        const idx = appState.schedules.findIndex(s => s.id === id);
+        if (idx !== -1) appState.schedules[idx] = payload;
+        showToast('Đã cập nhật lịch trình!');
+      } else {
+        appState.schedules.push(payload);
+        showToast('Đã thêm lịch trình mới!');
+      }
+
+      saveState();
+      closeModal('scheduleModal');
+      renderAll();
+    }
+
+    function confirmDeleteSchedule(id) {
+      const item = appState.schedules.find(s => s.id === id);
+      if (!item) return;
+      showConfirm('Xóa lịch trình?', `Bạn có chắc muốn xóa "${item.title}" khỏi thời khóa biểu?`, () => {
+        appState.schedules = appState.schedules.filter(s => s.id !== id);
+        saveState();
+        renderAll();
+        showToast('Đã xóa lịch trình.', 'info');
+      });
+    }
+
+    // =========================================================================
+    // 10. TASKS & KANBAN VIEW (WITH DRAG & DROP)
+    // =========================================================================
+    function setTaskViewMode(mode) {
+      taskViewMode = mode;
+      renderTasksView();
+    }
+
+    function setTaskSmartFilter(filter) {
+      taskSmartFilter = filter;
+      renderTasksView();
+    }
+
+    function renderTasksView() {
+      const btnList = document.getElementById('btnViewList');
+      const btnKanban = document.getElementById('btnViewKanban');
+      const activeCls = 'bg-white dark:bg-[#0f172a] text-slate-900 dark:text-white shadow-sm';
+      const inactiveCls = 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white';
+      btnList.className = `px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-all ${taskViewMode === 'list' ? activeCls : inactiveCls}`;
+      btnKanban.className = `px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-all ${taskViewMode === 'kanban' ? activeCls : inactiveCls}`;
+
+      const filters = [
+        { id: 'all', label: 'Tất cả' },
+        { id: 'today', label: 'Hôm nay' },
+        { id: 'overdue', label: 'Quá hạn' },
+        { id: 'pending', label: 'Chưa xong' },
+        { id: 'done', label: 'Đã xong' },
+      ];
+      document.getElementById('taskSmartFilters').innerHTML = filters.map(f => `
+        <button onclick="setTaskSmartFilter('${f.id}')" class="px-3 py-1 rounded-lg text-xs font-medium transition-colors ${
+          taskSmartFilter === f.id
+            ? 'bg-blue-600 text-white'
+            : 'bg-slate-100 dark:bg-[#0f172a] text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-800'
+        }">${f.label}</button>
+      `).join('');
+
+      const query = (document.getElementById('taskSearchInput').value || '').toLowerCase().trim();
+      const catFilter = document.getElementById('taskCategoryFilter').value;
+
+      const filtered = appState.tasks.filter(t => {
+        const tCat = t.category || 'uncategorized';
+        if (catFilter !== 'all' && tCat !== catFilter) return false;
+        if (query && !t.title.toLowerCase().includes(query) && !(t.notes || '').toLowerCase().includes(query)) return false;
+        if (taskSmartFilter === 'today' && !isTaskToday(t.due)) return false;
+        if (taskSmartFilter === 'overdue' && !isTaskOverdue(t)) return false;
+        if (taskSmartFilter === 'pending' && t.status === 'done') return false;
+        if (taskSmartFilter === 'done' && t.status !== 'done') return false;
+        return true;
+      });
+
+      const listContainer = document.getElementById('tasksListContainer');
+      const kanbanContainer = document.getElementById('tasksKanbanContainer');
+
+      if (taskViewMode === 'list') {
+        listContainer.classList.remove('hidden');
+        kanbanContainer.classList.add('hidden');
+
+        if (filtered.length === 0) {
+          listContainer.innerHTML = `
+            <div class="bg-white dark:bg-[#1e293b]/60 border border-dashed border-slate-200 dark:border-slate-800 rounded-2xl p-10 text-center text-slate-400 text-sm space-y-2">
+              <p>Chưa có công việc nào phù hợp.</p>
+              <button onclick="openTaskModal()" class="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 text-xs font-semibold hover:bg-blue-500/20">
+                + Thêm công việc mới
+              </button>
+            </div>`;
+        } else {
+          listContainer.innerHTML = filtered.map(t => renderTaskRow(t)).join('');
+        }
+      } else {
+        listContainer.classList.add('hidden');
+        kanbanContainer.classList.remove('hidden');
+
+        const todo = filtered.filter(t => t.status === 'todo');
+        const doing = filtered.filter(t => t.status === 'doing');
+        const done = filtered.filter(t => t.status === 'done');
+
+        document.getElementById('kanbanCountTodo').textContent = todo.length;
+        document.getElementById('kanbanCountDoing').textContent = doing.length;
+        document.getElementById('kanbanCountDone').textContent = done.length;
+
+        document.getElementById('kanbanColTodo').innerHTML = todo.length ? todo.map(renderKanbanCard).join('') : `<div class="text-xs text-slate-400 text-center py-8">Kéo thẻ vào đây hoặc thêm mới</div>`;
+        document.getElementById('kanbanColDoing').innerHTML = doing.length ? doing.map(renderKanbanCard).join('') : `<div class="text-xs text-slate-400 text-center py-8">Kéo thẻ vào đây</div>`;
+        document.getElementById('kanbanColDone').innerHTML = done.length ? done.map(renderKanbanCard).join('') : `<div class="text-xs text-slate-400 text-center py-8">Kéo thẻ vào đây</div>`;
+      }
+
+      lucide.createIcons();
+    }
+
+    function renderTaskRow(task) {
+      const cat = getCategoryById(task.category);
+      const prio = PRIORITIES[task.priority] || PRIORITIES.medium;
+      const isDone = task.status === 'done';
+      const overdue = isTaskOverdue(task);
+
+      return `
+        <div class="bg-white dark:bg-[#1e293b]/70 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 flex items-start gap-3 hover:border-slate-300 dark:hover:border-slate-700 transition-all ${isDone ? 'opacity-65' : ''}">
+          <button onclick="toggleTaskDone('${task.id}')" class="mt-0.5 w-5 h-5 rounded-md border-2 flex items-center justify-center shrink-0 transition-colors ${
+            isDone ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-slate-300 dark:border-slate-600 hover:border-emerald-500'
+          }" title="Đổi trạng thái hoàn thành">
+            ${isDone ? '<i data-lucide="check" class="w-3.5 h-3.5"></i>' : ''}
+          </button>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-start justify-between gap-2">
+              <h4 class="text-sm font-semibold ${isDone ? 'line-through text-slate-400' : ''}">${escapeHTML(task.title)}</h4>
+              <div class="flex items-center gap-1 shrink-0">
+                <button onclick="openTaskModal('${task.id}')" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-blue-500" title="Sửa">
+                  <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                </button>
+                <button onclick="confirmDeleteTask('${task.id}')" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-rose-500" title="Xóa">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </div>
+            ${task.notes ? `<p class="text-xs text-slate-500 dark:text-slate-400 mt-1">${escapeHTML(task.notes)}</p>` : ''}
+            <div class="flex flex-wrap items-center gap-2 mt-2">
+              <span class="text-[11px] font-medium px-2 py-0.5 rounded-md" style="${getCategoryBadgeStyle(cat.color)}">${escapeHTML(cat.name)}</span>
+              <span class="text-[11px] font-medium px-2 py-0.5 rounded-md border ${prio.badge}">Ưu tiên: ${prio.label}</span>
+              ${task.due ? `<span class="text-[11px] font-mono flex items-center gap-1 ${overdue ? 'text-rose-500 font-semibold' : 'text-slate-500 dark:text-slate-400'}"><i data-lucide="clock" class="w-3 h-3"></i> ${overdue ? 'Quá hạn • ' : ''}${formatDueDisplay(task.due)}</span>` : ''}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderKanbanCard(task) {
+      const cat = getCategoryById(task.category);
+      const prio = PRIORITIES[task.priority] || PRIORITIES.medium;
+      const overdue = isTaskOverdue(task);
+
+      return `
+        <div draggable="true" ondragstart="handleKanbanDragStart(event, '${task.id}')" ondragend="handleKanbanDragEnd(event)" class="cursor-grab active:cursor-grabbing bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 shadow-sm space-y-2.5 hover:border-blue-500/40 transition-colors">
+          <div class="flex items-start justify-between gap-2">
+            <span class="text-[10px] font-medium px-2 py-0.5 rounded" style="${getCategoryBadgeStyle(cat.color)}">${escapeHTML(cat.name)}</span>
+            <div class="flex items-center gap-0.5">
+              <button onclick="openTaskModal('${task.id}')" class="p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-blue-500"><i data-lucide="pencil" class="w-3 h-3"></i></button>
+              <button onclick="confirmDeleteTask('${task.id}')" class="p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-rose-500"><i data-lucide="trash-2" class="w-3 h-3"></i></button>
+            </div>
+          </div>
+          <h4 class="text-sm font-semibold leading-snug ${task.status === 'done' ? 'line-through text-slate-400' : ''}">${escapeHTML(task.title)}</h4>
+          ${task.notes ? `<p class="text-xs text-slate-500 dark:text-slate-400 line-clamp-2">${escapeHTML(task.notes)}</p>` : ''}
+          <div class="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800/80 gap-2">
+            <span class="text-[10px] font-mono ${overdue ? 'text-rose-500 font-semibold' : 'text-slate-400'}">${task.due ? formatDueDisplay(task.due) : prio.label}</span>
+            <select onchange="changeTaskStatus('${task.id}', this.value)" class="text-[11px] bg-slate-100 dark:bg-slate-800 rounded-lg px-2 py-1 focus:outline-none">
+              <option value="todo" ${task.status === 'todo' ? 'selected' : ''}>Cần làm</option>
+              <option value="doing" ${task.status === 'doing' ? 'selected' : ''}>Đang làm</option>
+              <option value="done" ${task.status === 'done' ? 'selected' : ''}>Hoàn thành</option>
+            </select>
+          </div>
+        </div>
+      `;
+    }
+
+    // Kanban Drag & Drop Handlers
+    function handleKanbanDragStart(e, taskId) {
+      draggedTaskId = taskId;
+      e.dataTransfer.effectAllowed = 'move';
+      e.currentTarget.classList.add('opacity-50');
+    }
+
+    function handleKanbanDragEnd(e) {
+      e.currentTarget.classList.remove('opacity-50');
+      document.querySelectorAll('[data-kanban-col]').forEach(el => el.classList.remove('kanban-drop-active'));
+    }
+
+    function handleKanbanDragOver(e) {
+      e.preventDefault();
+      e.currentTarget.classList.add('kanban-drop-active');
+    }
+
+    function handleKanbanDragLeave(e) {
+      e.currentTarget.classList.remove('kanban-drop-active');
+    }
+
+    function handleKanbanDrop(e, newStatus) {
+      e.preventDefault();
+      e.currentTarget.classList.remove('kanban-drop-active');
+      if (!draggedTaskId) return;
+      changeTaskStatus(draggedTaskId, newStatus);
+      draggedTaskId = null;
+    }
+
+    function openTaskModal(id = null) {
+      syncCategorySelects();
+      document.getElementById('taskForm').reset();
+      if (id) {
+        const task = appState.tasks.find(t => t.id === id);
+        if (!task) return;
+        document.getElementById('taskModalTitle').textContent = 'Chỉnh sửa công việc';
+        document.getElementById('taskId').value = task.id;
+        document.getElementById('taskTitle').value = task.title;
+        document.getElementById('taskCategory').value = task.category || 'uncategorized';
+        document.getElementById('taskPriority').value = task.priority;
+        document.getElementById('taskDue').value = task.due || '';
+        document.getElementById('taskStatus').value = task.status;
+        document.getElementById('taskNotes').value = task.notes || '';
+      } else {
+        document.getElementById('taskModalTitle').textContent = 'Thêm công việc mới';
+        document.getElementById('taskId').value = '';
+        document.getElementById('taskCategory').value = 'uncategorized';
+      }
+      openModal('taskModal');
+    }
+
+    function saveTaskItem(e) {
+      e.preventDefault();
+      const id = document.getElementById('taskId').value;
+      const payload = {
+        id: id || 't_' + Date.now(),
+        title: document.getElementById('taskTitle').value.trim(),
+        category: document.getElementById('taskCategory').value || 'uncategorized',
+        priority: document.getElementById('taskPriority').value,
+        due: document.getElementById('taskDue').value,
+        status: document.getElementById('taskStatus').value,
+        notes: document.getElementById('taskNotes').value.trim(),
+      };
+
+      if (id) {
+        const idx = appState.tasks.findIndex(t => t.id === id);
+        if (idx !== -1) appState.tasks[idx] = payload;
+        showToast('Đã cập nhật công việc!');
+      } else {
+        appState.tasks.unshift(payload);
+        showToast('Đã thêm công việc mới!');
+      }
+
+      saveState();
+      closeModal('taskModal');
+      renderAll();
+    }
+
+    function toggleTaskDone(id) {
+      const task = appState.tasks.find(t => t.id === id);
+      if (!task) return;
+      task.status = task.status === 'done' ? 'todo' : 'done';
+      saveState();
+      renderAll();
+      if (task.status === 'done') showToast('Tuyệt vời! Đã hoàn thành công việc.');
+    }
+
+    function changeTaskStatus(id, status) {
+      const task = appState.tasks.find(t => t.id === id);
+      if (!task || task.status === status) return;
+      task.status = status;
+      saveState();
+      renderAll();
+    }
+
+    function confirmDeleteTask(id) {
+      const task = appState.tasks.find(t => t.id === id);
+      if (!task) return;
+      showConfirm('Xóa công việc?', `Bạn có chắc muốn xóa công việc "${task.title}"?`, () => {
+        appState.tasks = appState.tasks.filter(t => t.id !== id);
+        saveState();
+        renderAll();
+        showToast('Đã xóa công việc.', 'info');
+      });
+    }
+
+    // =========================================================================
+    // 11. FOCUS MODE (POMODORO & SCRATCHPAD)
+    // =========================================================================
+    function renderFocusView() {
+      const select = document.getElementById('pomoLinkedTask');
+      const currentVal = select.value;
+      const pending = appState.tasks.filter(t => t.status !== 'done');
+      select.innerHTML = `<option value="">-- Không gắn công việc --</option>` +
+        pending.map(t => `<option value="${t.id}" ${t.id === currentVal ? 'selected' : ''}>${escapeHTML(t.title)}</option>`).join('');
+
+      const textarea = document.getElementById('scratchpadTextarea');
+      if (textarea.value !== appState.notes) {
+        textarea.value = appState.notes || '';
+      }
+      updateScratchpadStats();
+      updatePomodoroDisplay();
+    }
+
+    function setPomodoroPhase(phase) {
+      pomoPhase = phase;
+      pomoRunning = false;
+      clearInterval(pomoInterval);
+      pomoRemaining = (phase === 'focus' ? pomoConfig.focus : pomoConfig.break) * 60;
+
+      const tabF = document.getElementById('pomoTabFocus');
+      const tabB = document.getElementById('pomoTabBreak');
+      tabF.className = `px-4 py-1.5 rounded-lg text-xs font-semibold transition-all ${phase === 'focus' ? 'bg-blue-600 text-white' : 'text-slate-500 dark:text-slate-400'}`;
+      tabB.className = `px-4 py-1.5 rounded-lg text-xs font-semibold transition-all ${phase === 'break' ? 'bg-emerald-600 text-white' : 'text-slate-500 dark:text-slate-400'}`;
+      document.getElementById('pomoPhaseLabel').textContent = phase === 'focus' ? 'TẬP TRUNG' : 'NGHỈ NGẮN';
+      document.getElementById('pomoPhaseLabel').className = `text-[11px] font-semibold uppercase tracking-widest mb-1 ${phase === 'focus' ? 'text-blue-500' : 'text-emerald-500'}`;
+
+      updatePomodoroDisplay();
+    }
+
+    function applyPomodoroPreset(focusMin, breakMin) {
+      pomoConfig = { focus: focusMin, break: breakMin };
+      setPomodoroPhase('focus');
+      showToast(`Đã đặt Pomodoro ${focusMin}/${breakMin} phút`, 'info');
+    }
+
+    function applyCustomPomodoro() {
+      const f = Math.max(1, Math.min(180, Number(document.getElementById('customFocusMin').value) || 25));
+      const b = Math.max(1, Math.min(60, Number(document.getElementById('customBreakMin').value) || 5));
+      applyPomodoroPreset(f, b);
+    }
+
+    function togglePomodoro() {
+      if (pomoRunning) {
+        pomoRunning = false;
+        clearInterval(pomoInterval);
+      } else {
+        pomoRunning = true;
+        pomoInterval = setInterval(() => {
+          if (pomoRemaining > 0) {
+            pomoRemaining--;
+            updatePomodoroDisplay();
+          } else {
+            clearInterval(pomoInterval);
+            pomoRunning = false;
+            playCompletionChime();
+            if (pomoPhase === 'focus') {
+              pomoSessionsToday++;
+              document.getElementById('pomoSessionsCount').textContent = `Phiên hôm nay: ${pomoSessionsToday}`;
+              showToast('Hoàn thành phiên tập trung! Hãy nghỉ ngắn nhé.', 'success');
+              setPomodoroPhase('break');
+            } else {
+              showToast('Hết giờ nghỉ! Sẵn sàng cho phiên tiếp theo.', 'info');
+              setPomodoroPhase('focus');
+            }
+          }
+        }, 1000);
+      }
+      updatePomodoroDisplay();
+    }
+
+    function resetPomodoro() {
+      pomoRunning = false;
+      clearInterval(pomoInterval);
+      pomoRemaining = (pomoPhase === 'focus' ? pomoConfig.focus : pomoConfig.break) * 60;
+      updatePomodoroDisplay();
+    }
+
+    function updatePomodoroDisplay() {
+      const mins = String(Math.floor(pomoRemaining / 60)).padStart(2, '0');
+      const secs = String(pomoRemaining % 60).padStart(2, '0');
+      document.getElementById('pomoTimeDisplay').textContent = `${mins}:${secs}`;
+
+      const btn = document.getElementById('btnPomoStartPause');
+      btn.innerHTML = pomoRunning
+        ? `<i data-lucide="pause" class="w-4 h-4"></i><span>Tạm dừng</span>`
+        : `<i data-lucide="play" class="w-4 h-4"></i><span>Bắt đầu</span>`;
+      lucide.createIcons();
+    }
+
+    function completeLinkedPomoTask() {
+      const id = document.getElementById('pomoLinkedTask').value;
+      if (!id) {
+        showToast('Hãy chọn một công việc trước.', 'warning');
+        return;
+      }
+      toggleTaskDone(id);
+    }
+
+    let scratchpadTimer = null;
+    function handleScratchpadInput() {
+      const val = document.getElementById('scratchpadTextarea').value;
+      appState.notes = val;
+      updateScratchpadStats();
+      document.getElementById('scratchpadStatus').innerHTML = `<span class="text-amber-500">Đang lưu...</span>`;
+      clearTimeout(scratchpadTimer);
+      scratchpadTimer = setTimeout(() => {
+        saveState();
+        document.getElementById('scratchpadStatus').innerHTML = `<i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> Đã tự động lưu`;
+        lucide.createIcons();
+      }, 400);
+    }
+
+    function updateScratchpadStats() {
+      const text = document.getElementById('scratchpadTextarea').value;
+      const chars = text.length;
+      const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+      document.getElementById('scratchpadStats').textContent = `${chars} ký tự • ${words} từ`;
+    }
+
+    function copyScratchpad() {
+      const textarea = document.getElementById('scratchpadTextarea');
+      textarea.select();
+      document.execCommand('copy');
+      showToast('Đã sao chép ghi chú vào bộ nhớ tạm!');
+    }
+
+    // =========================================================================
+    // 12. DATA BACKUP (EXPORT / IMPORT JSON) & RESET ALL DATA
+    // =========================================================================
+    function openDataModal() {
+      openModal('dataModal');
+    }
+
+    function exportDataJSON() {
+      const dataStr = JSON.stringify(appState, null, 2);
+      const blob = new Blob([dataStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const dateTag = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = `lich-hoc-cong-viec-${dateTag}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Đã xuất file sao lưu JSON!');
+    }
+
+    function triggerImportJSON() {
+      document.getElementById('jsonImportInput').click();
+    }
+
+    function handleImportJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          const importedSchedules = Array.isArray(parsed.schedules) ? parsed.schedules : (Array.isArray(parsed.schedule) ? parsed.schedule : null);
+          if (!importedSchedules || !Array.isArray(parsed.tasks)) {
+            throw new Error('Cấu trúc file JSON không hợp lệ.');
+          }
+          appState = {
+            profileName: parsed.profileName || appState.profileName,
+            theme: parsed.theme || appState.theme,
+            categories: Array.isArray(parsed.categories) ? parsed.categories : [],
+            schedules: importedSchedules,
+            tasks: parsed.tasks,
+            notes: typeof parsed.notes === 'string' ? parsed.notes : (parsed.scratchpad || ''),
+          };
+          saveState();
+          applyTheme();
+          renderAll();
+          showToast('Nhập dữ liệu JSON thành công!');
+        } catch (err) {
+          showToast('File JSON không hợp lệ. Vui lòng kiểm tra lại!', 'error');
+        }
+        event.target.value = '';
+      };
+      reader.readAsText(file);
+    }
+
+    function confirmResetAllData() {
+      showConfirm(
+        'Đặt lại toàn bộ dữ liệu?',
+        'Thao tác này sẽ xóa toàn bộ phân loại, thời khóa biểu, công việc và ghi chú hiện tại để bắt đầu lại từ đầu. Bạn nên Xuất JSON sao lưu trước nếu cần.',
+        () => {
+          const keepTheme = appState.theme;
+          const keepName = appState.profileName;
+          appState = createEmptyState();
+          appState.theme = keepTheme;
+          appState.profileName = keepName;
+          timetableCategoryFilter = 'all';
+          saveState();
+          renderAll();
+          showToast('Đã đặt lại toàn bộ dữ liệu về trống sạch.', 'info');
+        }
+      );
+    }
+
+    // =========================================================================
+    // 12B. SUPABASE CLOUD SYNC & REALTIME MODULE
+    // =========================================================================
+    let sbConfig = loadSupabaseConfig();
+    let sbClient = null;
+    let sbChannel = null;
+    let sbUser = null;
+    let sbSyncTimer = null;
+    let sbPollInterval = null;
+    let sbLastRemoteUpdatedAt = '';
+    let sbStatus = 'disconnected'; // 'disconnected' | 'syncing' | 'synced' | 'error'
+    let sbLastSyncTime = '';
+    let sbActiveTab = sbConfig.mode || 'synckey';
+
+    function loadSupabaseConfig() {
+      try {
+        const raw = localStorage.getItem(SUPABASE_CONFIG_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return {
+            url: parsed.url || DEFAULT_SUPABASE_CONFIG.url || '',
+            anonKey: parsed.anonKey || DEFAULT_SUPABASE_CONFIG.anonKey || '',
+            mode: parsed.mode || DEFAULT_SUPABASE_CONFIG.mode || 'synckey',
+            syncKey: parsed.syncKey || DEFAULT_SUPABASE_CONFIG.syncKey || '',
+            autoSync: parsed.autoSync !== undefined ? Boolean(parsed.autoSync) : true,
+          };
+        }
+      } catch (e) {
+        console.error('Lỗi đọc cấu hình Supabase:', e);
+      }
+      return {
+        url: DEFAULT_SUPABASE_CONFIG.url || '',
+        anonKey: DEFAULT_SUPABASE_CONFIG.anonKey || '',
+        mode: DEFAULT_SUPABASE_CONFIG.mode || 'synckey',
+        syncKey: DEFAULT_SUPABASE_CONFIG.syncKey || '',
+        autoSync: true,
+      };
+    }
+
+    function saveSupabaseConfig() {
+      try {
+        localStorage.setItem(SUPABASE_CONFIG_KEY, JSON.stringify(sbConfig));
+      } catch (e) {
+        console.error('Lỗi lưu cấu hình Supabase:', e);
+      }
+    }
+
+    function updateSyncStatusUI(status, detailMsg = '') {
+      sbStatus = status;
+      const dotD = document.getElementById('sbStatusDotDesktop');
+      const txtD = document.getElementById('sbStatusTextDesktop');
+      const subD = document.getElementById('sbLastSyncDesktop');
+      const dotM = document.getElementById('sbStatusDotMobile');
+      const txtM = document.getElementById('sbStatusTextMobile');
+      const iconD = document.getElementById('sbQuickSyncIconDesktop');
+      const iconM = document.getElementById('sbQuickSyncIconMobile');
+      const modalSub = document.getElementById('sbModalStatusSub');
+
+      const map = {
+        disconnected: { dot: 'bg-slate-400', text: 'Chưa kết nối Cloud', short: 'Cloud', sub: 'Bấm để thiết lập' },
+        syncing:      { dot: 'bg-amber-400 animate-pulse', text: 'Đang đồng bộ...', short: 'Đang đồng bộ', sub: 'Đang trao đổi dữ liệu' },
+        synced:       { dot: 'bg-emerald-500', text: 'Đã đồng bộ', short: 'Đã đồng bộ', sub: sbLastSyncTime ? `Lúc ${sbLastSyncTime}` : 'Đã kết nối Realtime' },
+        error:        { dot: 'bg-rose-500', text: 'Lỗi đồng bộ', short: 'Lỗi Cloud', sub: detailMsg || 'Kiểm tra lại kết nối' },
+      };
+
+      const cfg = map[status] || map.disconnected;
+      if (dotD) dotD.className = `w-2 h-2 rounded-full shrink-0 ${cfg.dot}`;
+      if (txtD) txtD.textContent = cfg.text;
+      if (subD) subD.textContent = detailMsg && status === 'error' ? detailMsg : cfg.sub;
+      if (dotM) dotM.className = `w-2 h-2 rounded-full shrink-0 ${cfg.dot}`;
+      if (txtM) txtM.textContent = cfg.short;
+      if (modalSub) modalSub.textContent = `${cfg.text}${sbLastSyncTime && status === 'synced' ? ' • ' + sbLastSyncTime : ''}`;
+
+      [iconD, iconM].forEach(ic => {
+        if (!ic) return;
+        ic.classList.toggle('animate-spin', status === 'syncing');
+      });
+    }
+
+    function translateSupabaseError(err) {
+      if (!err) return 'Lỗi không xác định.';
+      const msg = String(err.message || err.error_description || err);
+      const code = String(err.code || '');
+      if (!navigator.onLine || msg.includes('Failed to fetch') || msg.includes('NetworkError')) {
+        return 'Mất kết nối mạng hoặc sai Supabase Project URL.';
+      }
+      if (code === '42P01' || msg.includes('does not exist') || msg.includes('Could not find the table')) {
+        return 'Chưa tạo bảng trên Supabase! Hãy mở phần hướng dẫn SQL và bấm Run trong SQL Editor.';
+      }
+      if (code === '42501' || msg.toLowerCase().includes('row-level security') || msg.toLowerCase().includes('permission denied')) {
+        return 'Lỗi phân quyền RLS (42501). Hãy kiểm tra lại Policy hoặc đăng nhập tài khoản.';
+      }
+      if (msg.includes('Invalid API key') || msg.includes('JWT')) {
+        return 'Supabase Anon Public Key không hợp lệ.';
+      }
+      if (msg.includes('Invalid login credentials')) {
+        return 'Sai email hoặc mật khẩu đăng nhập.';
+      }
+      return msg;
+    }
+
+    function isLocalWorkspaceEmpty() {
+      return appState.categories.length === 0 &&
+             appState.schedules.length === 0 &&
+             appState.tasks.length === 0 &&
+             (!appState.notes || appState.notes.trim() === '');
+    }
+
+    function isSupabaseReady() {
+      if (!sbClient) return false;
+      if (sbConfig.mode === 'synckey') return Boolean(sbConfig.syncKey && sbConfig.syncKey.trim());
+      if (sbConfig.mode === 'auth') return Boolean(sbUser && sbUser.id);
+      return false;
+    }
+
+    function openSupabaseModal() {
+      document.getElementById('sbUrlInput').value = sbConfig.url || '';
+      document.getElementById('sbKeyInput').value = sbConfig.anonKey || '';
+      document.getElementById('sbSyncKeyInput').value = sbConfig.syncKey || '';
+      document.getElementById('sbAutoSyncToggle').checked = sbConfig.autoSync !== false;
+      switchSbModeTab(sbConfig.mode || 'synckey');
+      renderSbAuthUI();
+      openModal('supabaseModal');
+    }
+
+    function switchSbModeTab(mode) {
+      sbActiveTab = mode;
+      const isSync = mode === 'synckey';
+      document.getElementById('sbTabSyncKey').classList.toggle('hidden', !isSync);
+      document.getElementById('sbTabAuth').classList.toggle('hidden', isSync);
+
+      const activeCls = 'py-2 px-3 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 bg-white dark:bg-[#1e293b] text-blue-600 dark:text-blue-400 shadow-sm';
+      const inactiveCls = 'py-2 px-3 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200';
+      document.getElementById('sbTabBtnSyncKey').className = isSync ? activeCls : inactiveCls;
+      document.getElementById('sbTabBtnAuth').className = !isSync ? activeCls : inactiveCls;
+    }
+
+    function toggleSbKeyVisibility() {
+      const inp = document.getElementById('sbKeyInput');
+      const ic = document.getElementById('sbKeyEyeIcon');
+      const isPass = inp.type === 'password';
+      inp.type = isPass ? 'text' : 'password';
+      ic.setAttribute('data-lucide', isPass ? 'eye-off' : 'eye');
+      lucide.createIcons();
+    }
+
+    function generateRandomSyncKey() {
+      const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
+      let out = '';
+      for (let i = 0; i < 16; i++) {
+        if (i > 0 && i % 4 === 0) out += '-';
+        out += chars[Math.floor(Math.random() * chars.length)];
+      }
+      document.getElementById('sbSyncKeyInput').value = out;
+      showToast('Đã tạo mã đồng bộ ngẫu nhiên!', 'info');
+    }
+
+    function copyTextFallback(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+    }
+
+    function copySqlBlock(preId) {
+      const el = document.getElementById(preId);
+      if (!el) return;
+      copyTextFallback(el.textContent);
+      showToast('Đã copy đoạn SQL! Hãy dán vào Supabase SQL Editor.');
+    }
+
+    function copyShareCode() {
+      const url = document.getElementById('sbUrlInput').value.trim();
+      const anonKey = document.getElementById('sbKeyInput').value.trim();
+      const syncKey = document.getElementById('sbSyncKeyInput').value.trim();
+      if (!url || !anonKey) {
+        showToast('Hãy nhập Supabase URL và Anon Key trước khi copy mã!', 'warning');
+        return;
+      }
+      const payload = { url, anonKey, mode: sbActiveTab, syncKey };
+      const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+      copyTextFallback(encoded);
+      showToast('Đã copy mã kết nối! Gửi mã này sang máy thứ 2 để dán vào.');
+    }
+
+    async function applyShareCode() {
+      const raw = document.getElementById('sbImportShareCode').value.trim();
+      if (!raw) {
+        showToast('Hãy dán mã kết nối từ máy khác vào ô trước.', 'warning');
+        return;
+      }
+      try {
+        const decoded = JSON.parse(decodeURIComponent(escape(atob(raw))));
+        if (!decoded.url || !decoded.anonKey) throw new Error('Thiếu thông tin');
+        document.getElementById('sbUrlInput').value = decoded.url;
+        document.getElementById('sbKeyInput').value = decoded.anonKey;
+        document.getElementById('sbSyncKeyInput').value = decoded.syncKey || '';
+        switchSbModeTab(decoded.mode || 'synckey');
+        document.getElementById('sbImportShareCode').value = '';
+        await saveAndConnectSupabase();
+      } catch (e) {
+        showToast('Mã kết nối không hợp lệ!', 'error');
+      }
+    }
+
+    function toggleAutoSyncSetting(checked) {
+      sbConfig.autoSync = checked;
+      saveSupabaseConfig();
+      if (checked && isSupabaseReady()) {
+        subscribeRealtime();
+      } else {
+        unsubscribeRealtime();
+      }
+      showToast(checked ? 'Đã bật Tự động đồng bộ.' : 'Đã tắt Tự động đồng bộ.', 'info');
+    }
+
+    function renderSbAuthUI() {
+      const loggedBox = document.getElementById('sbAuthLoggedInBox');
+      const formBox = document.getElementById('sbAuthFormBox');
+      const emailEl = document.getElementById('sbAuthUserEmail');
+      if (!loggedBox || !formBox) return;
+      if (sbUser && sbUser.email) {
+        loggedBox.classList.remove('hidden');
+        formBox.classList.add('hidden');
+        emailEl.textContent = sbUser.email;
+      } else {
+        loggedBox.classList.add('hidden');
+        formBox.classList.remove('hidden');
+      }
+    }
+
+    function ensureSupabaseClientFromInputs() {
+      const url = document.getElementById('sbUrlInput').value.trim();
+      const anonKey = document.getElementById('sbKeyInput').value.trim();
+      if (!url || !anonKey) {
+        showToast('Vui lòng nhập đầy đủ Supabase Project URL và Anon Key.', 'warning');
+        return false;
+      }
+      if (!window.supabase || !window.supabase.createClient) {
+        showToast('Không tải được thư viện Supabase từ CDN.', 'error');
+        return false;
+      }
+      sbConfig.url = url;
+      sbConfig.anonKey = anonKey;
+      sbConfig.mode = sbActiveTab;
+      sbConfig.syncKey = document.getElementById('sbSyncKeyInput').value.trim();
+      saveSupabaseConfig();
+      sbClient = window.supabase.createClient(sbConfig.url, sbConfig.anonKey);
+      return true;
+    }
+
+    async function sbSignIn() {
+      if (!ensureSupabaseClientFromInputs()) return;
+      const email = document.getElementById('sbAuthEmailInput').value.trim();
+      const password = document.getElementById('sbAuthPassInput').value;
+      if (!email || !password) {
+        showToast('Vui lòng nhập Email và Mật khẩu.', 'warning');
+        return;
+      }
+      updateSyncStatusUI('syncing');
+      const { data, error } = await sbClient.auth.signInWithPassword({ email, password });
+      if (error) {
+        const msg = translateSupabaseError(error);
+        updateSyncStatusUI('error', msg);
+        showToast(msg, 'error');
+        return;
+      }
+      sbUser = data.user;
+      renderSbAuthUI();
+      showToast('Đăng nhập Supabase thành công!');
+      await connectAndInitialSync();
+    }
+
+    async function sbSignUp() {
+      if (!ensureSupabaseClientFromInputs()) return;
+      const email = document.getElementById('sbAuthEmailInput').value.trim();
+      const password = document.getElementById('sbAuthPassInput').value;
+      if (!email || password.length < 6) {
+        showToast('Nhập Email hợp lệ và mật khẩu tối thiểu 6 ký tự.', 'warning');
+        return;
+      }
+      const { data, error } = await sbClient.auth.signUp({ email, password });
+      if (error) {
+        showToast(translateSupabaseError(error), 'error');
+        return;
+      }
+      if (data.session && data.user) {
+        sbUser = data.user;
+        renderSbAuthUI();
+        showToast('Đăng ký & đăng nhập thành công!');
+        await connectAndInitialSync();
+      } else {
+        showToast('Đã gửi email xác nhận! Hãy kiểm tra hộp thư rồi đăng nhập.', 'info');
+      }
+    }
+
+    async function sbSignOut() {
+      if (sbClient) {
+        await sbClient.auth.signOut();
+      }
+      sbUser = null;
+      unsubscribeRealtime();
+      renderSbAuthUI();
+      updateSyncStatusUI('disconnected');
+      showToast('Đã đăng xuất tài khoản Supabase.', 'info');
+    }
+
+    async function saveAndConnectSupabase() {
+      if (!ensureSupabaseClientFromInputs()) return;
+      if (sbConfig.mode === 'synckey' && !sbConfig.syncKey) {
+        showToast('Vui lòng nhập hoặc tạo Mã đồng bộ cá nhân (Sync Key).', 'warning');
+        return;
+      }
+      if (sbConfig.mode === 'auth') {
+        const { data } = await sbClient.auth.getUser();
+        sbUser = data?.user || null;
+        renderSbAuthUI();
+        if (!sbUser) {
+          showToast('Hãy đăng nhập bằng Email & Mật khẩu ở Tab Tài khoản Email.', 'warning');
+          return;
+        }
+      }
+      await connectAndInitialSync();
+    }
+
+    async function initSupabase() {
+      if (!sbConfig.url || !sbConfig.anonKey || !window.supabase) {
+        updateSyncStatusUI('disconnected');
+        return;
+      }
+      try {
+        sbClient = window.supabase.createClient(sbConfig.url, sbConfig.anonKey);
+        if (sbConfig.mode === 'auth') {
+          const { data } = await sbClient.auth.getUser();
+          sbUser = data?.user || null;
+          renderSbAuthUI();
+        }
+        if (isSupabaseReady()) {
+          await connectAndInitialSync(true);
+        } else {
+          updateSyncStatusUI('disconnected');
+        }
+      } catch (e) {
+        updateSyncStatusUI('error', translateSupabaseError(e));
+      }
+    }
+
+    async function connectAndInitialSync(silent = false) {
+      if (!isSupabaseReady()) return;
+      updateSyncStatusUI('syncing');
+      try {
+        const remote = await fetchCloudRow();
+        if (remote && remote.payload) {
+          sbLastRemoteUpdatedAt = remote.updated_at || '';
+          if (isLocalWorkspaceEmpty()) {
+            applyCloudPayload(remote.payload);
+            if (!silent) showToast('Đã tải dữ liệu từ Supabase về máy!');
+          } else if (!silent) {
+            showConfirm(
+              'Phát hiện dữ liệu trên Cloud',
+              'Trên Supabase đã có dữ liệu sao lưu. Bạn muốn tải dữ liệu từ Cloud về (ghi đè máy này) không? Nếu bấm Hủy, máy sẽ giữ dữ liệu hiện tại (bạn có thể bấm Đẩy lên Cloud sau).',
+              () => {
+                applyCloudPayload(remote.payload);
+                showToast('Đã đồng bộ dữ liệu từ Cloud về máy!');
+              }
+            );
+          } else {
+            // Silent auto-connect on page load: pull latest cloud data
+            applyCloudPayload(remote.payload);
+          }
+        } else {
+          // Cloud is empty -> push local state up
+          await pushToCloud(false);
+          if (!silent) showToast('Đã kết nối Supabase và đẩy dữ liệu lên Cloud!');
+        }
+        sbLastSyncTime = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        updateSyncStatusUI('synced');
+        subscribeRealtime();
+      } catch (err) {
+        const msg = translateSupabaseError(err);
+        updateSyncStatusUI('error', msg);
+        if (!silent) showToast(msg, 'error');
+      }
+    }
+
+    async function fetchCloudRow() {
+      if (sbConfig.mode === 'synckey') {
+        const { data, error } = await sbClient
+          .from('planner_sync')
+          .select('payload, updated_at')
+          .eq('sync_key', sbConfig.syncKey)
+          .maybeSingle();
+        if (error) throw error;
+        return data;
+      } else {
+        const { data, error } = await sbClient
+          .from('planner_user_data')
+          .select('payload, updated_at')
+          .eq('user_id', sbUser.id)
+          .maybeSingle();
+        if (error) throw error;
+        return data;
+      }
+    }
+
+    function applyCloudPayload(payload) {
+      if (!payload || typeof payload !== 'object') return;
+      appState = {
+        profileName: payload.profileName || appState.profileName || 'Trần Cường',
+        theme: payload.theme || appState.theme || 'dark',
+        categories: Array.isArray(payload.categories) ? payload.categories : [],
+        schedules: Array.isArray(payload.schedules) ? payload.schedules : [],
+        tasks: Array.isArray(payload.tasks) ? payload.tasks : [],
+        notes: typeof payload.notes === 'string' ? payload.notes : '',
+      };
+      saveState(appState, true); // skipCloudPush = true to avoid loop
+      applyTheme();
+      renderAll();
+    }
+
+    function scheduleCloudPush() {
+      if (!sbConfig.autoSync || !isSupabaseReady()) return;
+      clearTimeout(sbSyncTimer);
+      sbSyncTimer = setTimeout(() => {
+        pushToCloud(false);
+      }, 1200);
+    }
+
+    async function pushToCloud(showSuccessToast = false) {
+      if (!isSupabaseReady()) {
+        if (showSuccessToast) showToast('Chưa kết nối Supabase!', 'warning');
+        return;
+      }
+      updateSyncStatusUI('syncing');
+      try {
+        const nowIso = new Date().toISOString();
+        const wrappedPayload = {
+          ...appState,
+          _meta: { clientId: CLIENT_ID, updatedAt: nowIso },
+        };
+        if (sbConfig.mode === 'synckey') {
+          const { error } = await sbClient
+            .from('planner_sync')
+            .upsert({ sync_key: sbConfig.syncKey, payload: wrappedPayload, updated_at: nowIso }, { onConflict: 'sync_key' });
+          if (error) throw error;
+        } else {
+          const { error } = await sbClient
+            .from('planner_user_data')
+            .upsert({ user_id: sbUser.id, payload: wrappedPayload, updated_at: nowIso }, { onConflict: 'user_id' });
+          if (error) throw error;
+        }
+        sbLastRemoteUpdatedAt = nowIso;
+        sbLastSyncTime = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        updateSyncStatusUI('synced');
+        if (showSuccessToast) showToast('Đã đẩy dữ liệu lên Supabase thành công!');
+      } catch (err) {
+        const msg = translateSupabaseError(err);
+        updateSyncStatusUI('error', msg);
+        if (showSuccessToast) showToast(msg, 'error');
+      }
+    }
+
+    async function pullFromCloud(showSuccessToast = false) {
+      if (!isSupabaseReady()) {
+        if (showSuccessToast) showToast('Chưa kết nối Supabase!', 'warning');
+        return;
+      }
+      updateSyncStatusUI('syncing');
+      try {
+        const remote = await fetchCloudRow();
+        if (!remote || !remote.payload) {
+          updateSyncStatusUI('synced');
+          if (showSuccessToast) showToast('Trên Cloud chưa có dữ liệu nào.', 'info');
+          return;
+        }
+        sbLastRemoteUpdatedAt = remote.updated_at || '';
+        applyCloudPayload(remote.payload);
+        sbLastSyncTime = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        updateSyncStatusUI('synced');
+        if (showSuccessToast) showToast('Đã kéo dữ liệu mới nhất từ Supabase!');
+      } catch (err) {
+        const msg = translateSupabaseError(err);
+        updateSyncStatusUI('error', msg);
+        if (showSuccessToast) showToast(msg, 'error');
+      }
+    }
+
+    async function manualSyncNow() {
+      if (!isSupabaseReady()) {
+        openSupabaseModal();
+        return;
+      }
+      await pullFromCloud(true);
+    }
+
+    function canUseWebSocket() {
+      try {
+        if (typeof window.WebSocket !== 'function') return false;
+        // Môi trường Canvas / iframe sandbox chặn WebSocket và ném SecurityError
+        if (window.self !== window.top) return false;
+        const wsStr = Function.prototype.toString.call(window.WebSocket);
+        if (!wsStr.includes('[native code]')) return false;
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function stopCloudPolling() {
+      if (sbPollInterval) {
+        clearInterval(sbPollInterval);
+        sbPollInterval = null;
+      }
+    }
+
+    async function pollCloudOnce() {
+      if (!sbConfig.autoSync || !isSupabaseReady()) return;
+      if (document.visibilityState === 'hidden' || sbStatus === 'syncing') return;
+      try {
+        const remote = await fetchCloudRow();
+        if (!remote || !remote.payload) return;
+        const remoteUpdatedAt = remote.updated_at || '';
+        const remoteClientId = remote.payload._meta?.clientId;
+        if (remoteUpdatedAt && remoteUpdatedAt !== sbLastRemoteUpdatedAt) {
+          sbLastRemoteUpdatedAt = remoteUpdatedAt;
+          if (remoteClientId && remoteClientId === CLIENT_ID) return;
+          applyCloudPayload(remote.payload);
+          sbLastSyncTime = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+          updateSyncStatusUI('synced');
+          showToast('Đã tự động cập nhật dữ liệu từ thiết bị khác!', 'info');
+        }
+      } catch (e) {
+        // Bỏ qua lỗi mạng tạm thời trong lúc kiểm tra nền
+      }
+    }
+
+    function startCloudPolling() {
+      stopCloudPolling();
+      if (!sbConfig.autoSync || !isSupabaseReady()) return;
+      sbPollInterval = setInterval(pollCloudOnce, 8000);
+    }
+
+    function unsubscribeRealtime() {
+      stopCloudPolling();
+      if (sbChannel && sbClient) {
+        try { sbClient.removeChannel(sbChannel); } catch (e) {}
+      }
+      sbChannel = null;
+    }
+
+    function subscribeRealtime() {
+      unsubscribeRealtime();
+      if (!isSupabaseReady() || !sbConfig.autoSync) return;
+
+      // Chuyển sang đồng bộ HTTP Polling tự động khi chạy trong Canvas Preview (chặn WebSocket)
+      if (!canUseWebSocket()) {
+        startCloudPolling();
+        return;
+      }
+
+      const table = sbConfig.mode === 'synckey' ? 'planner_sync' : 'planner_user_data';
+      const filterCol = sbConfig.mode === 'synckey' ? 'sync_key' : 'user_id';
+      const filterVal = sbConfig.mode === 'synckey' ? sbConfig.syncKey : sbUser.id;
+
+      try {
+        sbChannel = sbClient
+          .channel(`realtime_${table}_${filterVal}`)
+          .on('postgres_changes', {
+            event: '*',
+            schema: 'public',
+            table,
+            filter: `${filterCol}=eq.${filterVal}`,
+          }, (change) => {
+            const newRow = change.new;
+            if (!newRow || !newRow.payload) return;
+            sbLastRemoteUpdatedAt = newRow.updated_at || sbLastRemoteUpdatedAt;
+            // Ignore updates triggered by this exact browser tab
+            if (newRow.payload._meta && newRow.payload._meta.clientId === CLIENT_ID) return;
+            applyCloudPayload(newRow.payload);
+            sbLastSyncTime = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            updateSyncStatusUI('synced');
+            showToast('Đã tự động cập nhật dữ liệu từ thiết bị khác!', 'info');
+          })
+          .subscribe((status) => {
+            if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+              unsubscribeRealtime();
+              startCloudPolling();
+            }
+          });
+      } catch (e) {
+        sbChannel = null;
+        startCloudPolling();
+      }
+    }
+
+    function disconnectSupabase() {
+      unsubscribeRealtime();
+      sbClient = null;
+      sbUser = null;
+      sbLastRemoteUpdatedAt = '';
+      sbConfig = { url: '', anonKey: '', mode: 'synckey', syncKey: '', autoSync: true };
+      saveSupabaseConfig();
+      updateSyncStatusUI('disconnected');
+      closeModal('supabaseModal');
+      showToast('Đã ngắt kết nối Supabase. Dữ liệu vẫn được lưu trên máy.', 'info');
+    }
+
+    // =========================================================================
+    // 13. INITIALIZATION & MASTER RENDER
+    // =========================================================================
+    function renderAll() {
+      renderProfile();
+      renderCategoryLists();
+      syncCategorySelects();
+      renderDashboard();
+      renderTimetableView();
+      renderTasksView();
+      renderFocusView();
+      lucide.createIcons();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('catName').addEventListener('input', () => syncCustomColorInput(selectedCatColor));
+      applyTheme();
+      switchView('dashboard');
+      updateLiveClock();
+      setInterval(updateLiveClock, 1000);
+      initSupabase();
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          pollCloudOnce();
+        }
+      });
+    });
+  </script>
+</body>
+</html>
