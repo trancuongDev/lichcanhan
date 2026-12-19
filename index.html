@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Lịch Học & Công Việc — Trần Cường</title>
+  <title>Lịch Học & Công Việc</title>
 
   <!-- Google Fonts: Inter & JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -80,8 +80,114 @@
 </head>
 
 <body class="bg-slate-50 text-slate-900 dark:bg-[#0f172a] dark:text-slate-100 font-sans antialiased selection:bg-blue-500/30 transition-colors duration-200">
-  <!-- Main App Shell -->
-  <div class="min-h-screen flex flex-col md:flex-row">
+  <!-- ==================== AUTH GATE SCREEN (ĐĂNG NHẬP / TẠO TÀI KHOẢN) ==================== -->
+  <div id="authGateScreen" class="min-h-screen flex flex-col items-center justify-center p-4 sm:p-6 relative overflow-hidden">
+    <!-- Decorative Background Glow -->
+    <div class="pointer-events-none fixed inset-0 overflow-hidden -z-10">
+      <div class="absolute -top-24 -left-24 w-80 h-80 rounded-full bg-blue-500/15 blur-3xl"></div>
+      <div class="absolute -bottom-24 -right-24 w-80 h-80 rounded-full bg-purple-500/15 blur-3xl"></div>
+    </div>
+
+    <!-- Top Right Theme Toggle on Auth Screen -->
+    <button onclick="toggleTheme()" class="fixed top-4 right-4 p-2.5 rounded-xl bg-white/80 dark:bg-[#1e293b]/80 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 shadow-sm transition-colors" title="Đổi giao diện Sáng/Tối">
+      <i id="themeIconAuth" data-lucide="sun" class="w-4 h-4"></i>
+    </button>
+
+    <!-- Loading Session Indicator -->
+    <div id="authLoadingBox" class="flex flex-col items-center gap-3 text-center">
+      <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center text-white shadow-lg shadow-blue-500/25">
+        <i data-lucide="loader-2" class="w-6 h-6 animate-spin"></i>
+      </div>
+      <p class="text-sm font-medium text-slate-500 dark:text-slate-400">Đang kiểm tra phiên đăng nhập...</p>
+    </div>
+
+    <!-- Auth Card -->
+    <div id="authCardBox" class="hidden w-full max-w-md space-y-5">
+      <!-- Brand Header -->
+      <div class="text-center space-y-2">
+        <div class="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center text-white shadow-xl shadow-blue-500/25">
+          <i data-lucide="calendar-clock" class="w-7 h-7"></i>
+        </div>
+        <h1 class="text-2xl font-bold tracking-tight">Lịch Học & Công Việc</h1>
+        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Tạo tài khoản riêng để lưu và đồng bộ dữ liệu trên mọi thiết bị của bạn.</p>
+      </div>
+
+      <!-- Main Auth Container -->
+      <div class="bg-white/95 dark:bg-[#1e293b]/85 backdrop-blur-md border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl space-y-5">
+        <!-- Login / Register Tabs -->
+        <div class="grid grid-cols-2 gap-1.5 bg-slate-100 dark:bg-[#0f172a] p-1 rounded-xl border border-slate-200 dark:border-slate-800">
+          <button type="button" id="authTabBtnLogin" onclick="switchAuthTab('login')" class="py-2 rounded-lg text-xs font-semibold transition-all bg-white dark:bg-[#1e293b] text-blue-600 dark:text-blue-400 shadow-sm">
+            Đăng nhập
+          </button>
+          <button type="button" id="authTabBtnRegister" onclick="switchAuthTab('register')" class="py-2 rounded-lg text-xs font-semibold transition-all text-slate-500 dark:text-slate-400">
+            Tạo tài khoản
+          </button>
+        </div>
+
+        <!-- Inline Auth Alert Message -->
+        <div id="authAlertBox" class="hidden p-3 rounded-xl text-xs leading-relaxed border"></div>
+
+        <!-- LOGIN FORM -->
+        <form id="authLoginForm" onsubmit="handleAuthLogin(event)" class="space-y-3.5">
+          <div>
+            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Email *</label>
+            <input type="email" id="loginEmail" required autocomplete="email" placeholder="ban@example.com" class="w-full bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/50" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Mật khẩu *</label>
+            <div class="relative">
+              <input type="password" id="loginPassword" required autocomplete="current-password" placeholder="Nhập mật khẩu của bạn" class="w-full bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700 rounded-xl pl-3.5 pr-10 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/50" />
+              <button type="button" onclick="toggleAuthPasswordVisibility('loginPassword', 'loginPassEye')" class="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+                <i id="loginPassEye" data-lucide="eye" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+          <button type="submit" id="btnAuthLoginSubmit" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold shadow-md shadow-blue-600/20 transition-all flex items-center justify-center gap-2">
+            <i data-lucide="log-in" class="w-4 h-4"></i>
+            <span>Đăng nhập</span>
+          </button>
+        </form>
+
+        <!-- REGISTER FORM -->
+        <form id="authRegisterForm" onsubmit="handleAuthRegister(event)" class="hidden space-y-3.5">
+          <div>
+            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Tên hiển thị *</label>
+            <input type="text" id="regName" required maxlength="40" autocomplete="name" placeholder="VD: Trần Cường, Minh Anh..." class="w-full bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/50" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Email *</label>
+            <input type="email" id="regEmail" required autocomplete="email" placeholder="ban@example.com" class="w-full bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/50" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Mật khẩu * (tối thiểu 6 ký tự)</label>
+            <div class="relative">
+              <input type="password" id="regPassword" required minlength="6" autocomplete="new-password" placeholder="Tạo mật khẩu bảo mật" class="w-full bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700 rounded-xl pl-3.5 pr-10 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/50" />
+              <button type="button" onclick="toggleAuthPasswordVisibility('regPassword', 'regPassEye')" class="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+                <i id="regPassEye" data-lucide="eye" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Nhập lại mật khẩu *</label>
+            <input type="password" id="regPasswordConfirm" required minlength="6" autocomplete="new-password" placeholder="Xác nhận lại mật khẩu" class="w-full bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/50" />
+          </div>
+          <button type="submit" id="btnAuthRegSubmit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold shadow-md shadow-emerald-600/20 transition-all flex items-center justify-center gap-2">
+            <i data-lucide="user-plus" class="w-4 h-4"></i>
+            <span>Tạo tài khoản mới</span>
+          </button>
+        </form>
+
+        <!-- Privacy Notice -->
+        <div class="pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+          <i data-lucide="shield-check" class="w-4 h-4 text-emerald-500 shrink-0"></i>
+          <span>Dữ liệu được tách biệt riêng tư từng tài khoản bằng Supabase RLS.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main App Shell (Hidden until Authenticated) -->
+  <div id="appShell" class="hidden min-h-screen flex flex-col md:flex-row">
 
     <!-- Desktop Sidebar Navigation -->
     <aside class="hidden md:flex md:flex-col md:w-64 lg:w-72 border-r border-slate-200 dark:border-slate-800/90 bg-white dark:bg-[#0b1120] sticky top-0 h-screen shrink-0 z-30">
@@ -94,9 +200,10 @@
           <div class="min-w-0 flex-1">
             <h1 class="text-sm font-bold tracking-tight truncate">Lịch Học & Công Việc</h1>
             <button onclick="openProfileModal()" class="group flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 hover:text-blue-500 dark:hover:text-blue-400 transition-colors mt-0.5 max-w-full" title="Đổi tên hiển thị">
-              <span id="sidebarProfileName" class="truncate font-medium">Trần Cường</span>
+              <span id="sidebarProfileName" class="truncate font-medium">Người dùng</span>
               <i data-lucide="pencil" class="w-3 h-3 opacity-60 group-hover:opacity-100 shrink-0"></i>
             </button>
+            <div id="sidebarUserEmail" class="text-[10px] font-mono text-slate-400 truncate mt-0.5"></div>
           </div>
         </div>
       </div>
@@ -138,11 +245,117 @@
       <div class="p-3 border-t border-slate-200 dark:border-slate-800/80 space-y-2">
         <!-- Supabase Cloud Sync Status Pill (Desktop) -->
         <div class="flex items-center gap-1.5">
-          <button onclick="openSupabaseModal()" id="sbStatusBtnDesktop" class="flex-1 flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-medium bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700/80 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700/60 transition-colors min-w-0" title="Cài đặt đồng bộ Supabase">
+          <button onclick="openSupabaseModal()" id="sbStatusBtnDesktop" class="flex-1 flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-medium bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700/80 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700/60 transition-colors min-w-0" title="Tài khoản & Đồng bộ Cloud">
             <span id="sbStatusDotDesktop" class="w-2 h-2 rounded-full bg-slate-400 shrink-0"></span>
             <div class="min-w-0 flex-1 text-left">
-              <div id="sbStatusTextDesktop" class="truncate font-semibold">Chưa kết nối Cloud</div>
-              <div id="sbLastSyncDesktop" class="text-[10px] font-mono text-slate-400 truncate">Bấm để thiết lập</div>
+              <div id="sbStatusTextDesktop" class="truncate font-semibold">Đang kết nối Cloud</div>
+              <div id="sbLastSyncDesktop" class="text-[10px] font-mono text-slate-400 truncate">Tài khoản cá nhân</div>
+            </div>
+          </button>
+          <button onclick="manualSyncNow()" id="sbQuickSyncBtnDesktop" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800/80 hover:bg-blue-500/15 hover:text-blue-500 text-slate-500 dark:text-slate-400 border border-slate-200/80 dark:border-slate-700/60 transition-colors shrink-0" title="Đồng bộ ngay">
+            <i id="sbQuickSyncIconDesktop" data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="exportDataJSON()" class="flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-medium bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700/80 text-slate-700 dark:text-slate-300 transition-colors" title="Xuất file JSON sao lưu">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span>Xuất JSON</span>
+          </button>
+          <button onclick="triggerImportJSON()" class="flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-medium bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700/80 text-slate-700 dark:text-slate-300 transition-colors" title="Nhập dữ liệu từ file JSON">
+            <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+            <span>Nhập JSON</span>
+          </button>
+        </div>
+
+        <button onclick="confirmResetAllData()" class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs font-medium bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-500/20 border border-rose-500/20 transition-colors">
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+          <span>Đặt lại dữ liệu của tôi</span>
+        </button>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="toggleTheme()" class="flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-medium bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700/80 text-slate-700 dark:text-slate-300 transition-colors">
+            <i id="themeIconDesktop" data-lucide="sun" class="w-3.5 h-3.5"></i>
+            <span id="themeLabelDesktop">Sáng</span>
+          </button>
+          <button onclick="confirmSignOut()" class="flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-medium bg-slate-100 dark:bg-slate-800/80 hover:bg-rose-500/15 hover:text-rose-500 text-slate-700 dark:text-slate-300 transition-colors" title="Đăng xuất tài khoản">
+            <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+            <span>Đăng xuất</span>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="flex-1 flex flex-col min-w-0 pb-20 md:pb-0">
+
+      <!-- Mobile Top Header -->
+      <header class="md:hidden sticky top-0 z-30 bg-white/90 dark:bg-[#0f172a]/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-4 py-3 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center text-white shrink-0">
+            <i data-lucide="calendar-clock" class="w-4 h-4"></i>
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-sm font-bold truncate">Lịch Học & Công Việc</h1>
+            <button onclick="openProfileModal()" class="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1 truncate">
+              <span id="mobileProfileName">Người dùng</span>
+              <i data-lucide="pencil" class="w-2.5 h-2.5"></i>
+            </button>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button onclick="openSupabaseModal()" id="sbStatusBtnMobile" class="flex items-center gap-1.5 px-2.5 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[11px] font-semibold" title="Tài khoản & Cloud">
+            <span id="sbStatusDotMobile" class="w-2 h-2 rounded-full bg-slate-400 shrink-0"></span>
+            <span id="sbStatusTextMobile" class="hidden xs:inline">Cloud</span>
+          </button>
+          <button onclick="manualSyncNow()" class="p-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300" title="Đồng bộ ngay">
+            <i id="sbQuickSyncIconMobile" data-lucide="refresh-cw" class="w-4 h-4"></i>
+          </button>
+          <button onclick="openMobileCategoriesModal()" class="p-2 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400" title="Quản lý Phân loại">
+            <i data-lucide="tags" class="w-4 h-4"></i>
+          </button>
+          <button onclick="openDataModal()" class="p-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300" title="Sao lưu & Tài khoản">
+            <i data-lucide="database" class="w-4 h-4"></i>
+          </button>
+          <button onclick="toggleTheme()" class="p-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300" title="Đổi giao diện">
+            <i id="themeIconMobile" data-lucide="sun" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- Hidden File Input for JSON Import -->
+      <input type="file" id="jsonImportInput" accept=".json,application/json" class="hidden" onchange="handleImportJSON(event)" />
+
+      <!-- Dynamic Views Container -->
+      <main class="flex-1 w-full max-w-7xl mx-auto p-4 sm:p-6 lg:p-8">
+
+        <!-- One-time SQL Setup Banner (Only shown if planner_user_data table is missing on Supabase) -->
+        <div id="sbTableMissingBanner" class="hidden mb-5 p-4 rounded-2xl bg-amber-500/15 border border-amber-500/35 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-start gap-3">
+            <i data-lucide="database-zap" class="w-5 h-5 text-amber-500 shrink-0 mt-0.5"></i>
+            <div class="text-xs leading-relaxed">
+              <div class="font-bold text-amber-700 dark:text-amber-300">Cần tạo bảng <code>planner_user_data</code> trên Supabase (chỉ làm 1 lần)</div>
+              <p class="text-slate-600 dark:text-slate-300 mt-0.5">Tài khoản của bạn đã đăng nhập thành công! Hãy chạy 1 đoạn SQL ngắn trong Supabase SQL Editor để bật đồng bộ Cloud giữa các thiết bị.</p>
+            </div>
+          </div>
+          <button onclick="openSupabaseModal(true)" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold shrink-0 self-start sm:self-center">
+            Mở SQL & Thiết lập
+          </button>
+        </div>
+
+        <!-- ==================== VIEW 1: DASHBOARD (TỔNG QUAN) ==================== -->
+        <section id="view-dashboard" class="view-section space-y-6">
+          <!-- Top Greeting & Live Clock Banner -->
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-white dark:bg-[#1e293b]/70 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm">
+            <div>
+              <div class="flex items-center gap-2 text-xs font-medium text-blue-600 dark:text-blue-400 mb-1">
+                <span class="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                <span id="liveDateText">Đang tải ngày...</span>
+              </div>
+              <h2 class="text-xl sm:text-2xl font-bold tracking-tight">
+                <span id="dynamicGreeting">Xin chào</span>, <span id="dashboardProfileName" class="text-blue-600 dark:text-blue-400">Bạn</span>!
+              </h2>
+              <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Không gian làm việc cá nhân của bạn — mọi thay đổi tự động đồng bộ qua tài khoản.</p>
             </div>
           </button>
           <button onclick="manualSyncNow()" id="sbQuickSyncBtnDesktop" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800/80 hover:bg-blue-500/15 hover:text-blue-500 text-slate-500 dark:text-slate-400 border border-slate-200/80 dark:border-slate-700/60 transition-colors shrink-0" title="Đồng bộ ngay">
@@ -786,12 +999,12 @@
   <div id="dataModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700 rounded-2xl w-full max-w-sm shadow-2xl p-5 space-y-4">
       <div class="flex items-center justify-between">
-        <h3 class="text-base font-bold">Sao lưu & Dữ liệu</h3>
+        <h3 class="text-base font-bold">Sao lưu & Tài khoản</h3>
         <button onclick="closeModal('dataModal')" class="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400">
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
       </div>
-      <p class="text-xs text-slate-500 dark:text-slate-400">Xuất file JSON (gồm cả phân loại, lịch và công việc) để đồng bộ giữa các thiết bị.</p>
+      <p class="text-xs text-slate-500 dark:text-slate-400">Xuất file JSON sao lưu dữ liệu riêng của bạn hoặc đăng xuất khỏi thiết bị này.</p>
       <div class="space-y-2.5">
         <button onclick="exportDataJSON(); closeModal('dataModal')" class="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium bg-blue-600 hover:bg-blue-500 text-white">
           <i data-lucide="download" class="w-4 h-4"></i> Xuất dữ liệu (.JSON)
@@ -800,7 +1013,10 @@
           <i data-lucide="upload" class="w-4 h-4"></i> Nhập dữ liệu (.JSON)
         </button>
         <button onclick="closeModal('dataModal'); confirmResetAllData()" class="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-500/20 border border-rose-500/20">
-          <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Đặt lại toàn bộ dữ liệu
+          <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Đặt lại dữ liệu của tôi
+        </button>
+        <button onclick="closeModal('dataModal'); confirmSignOut()" class="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-slate-200/80 dark:bg-slate-800 hover:bg-rose-500/15 hover:text-rose-500">
+          <i data-lucide="log-out" class="w-4 h-4"></i> Đăng xuất tài khoản
         </button>
       </div>
     </div>
@@ -897,113 +1113,54 @@
                 <pre id="sqlSyncKeyCode" class="text-[11px] font-mono bg-slate-900 text-emerald-300 p-3 rounded-xl overflow-x-auto leading-relaxed">create table if not exists public.planner_sync (
   sync_key text primary key,
   payload jsonb not null,
-  updated_at timestamptz default now()
-);
-
-alter table public.planner_sync enable row level security;
-
-drop policy if exists "Allow sync_key read/write" on public.planner_sync;
-create policy "Allow sync_key read/write"
-on public.planner_sync for all
-using (true) with check (true);
-
-do $$
-begin
-  alter publication supabase_realtime add table public.planner_sync;
-exception when duplicate_object then
-  null;
-end $$;</pre>
-                <button type="button" onclick="copySqlBlock('sqlSyncKeyCode')" class="absolute top-2 right-2 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-medium flex items-center gap-1 border border-slate-700">
-                  <i data-lucide="copy" class="w-3 h-3"></i> Copy SQL
-                </button>
-              </div>
-            </div>
-          </details>
+  <!-- 6. Account & Supabase Cloud Sync Modal -->
+  <div id="supabaseModal" class="hidden fixed inset-0 z-[65] bg-black/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700 rounded-2xl w-full max-w-xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+      <!-- Modal Header -->
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-700/80 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center">
+            <i data-lucide="shield-check" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-bold leading-tight">Tài khoản & Đồng bộ Cloud</h3>
+            <p id="sbModalStatusSub" class="text-[11px] text-slate-500 dark:text-slate-400">Dữ liệu riêng tư đồng bộ qua Supabase Auth</p>
+          </div>
         </div>
+        <button onclick="closeModal('supabaseModal')" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
 
-        <!-- TAB 2: EMAIL AUTH MODE -->
-        <div id="sbTabAuth" class="hidden space-y-3">
-          <div id="sbAuthLoggedInBox" class="hidden p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between gap-3">
+      <!-- Modal Scrollable Body -->
+      <div class="p-5 space-y-4 overflow-y-auto flex-1">
+        <!-- Logged-in Account Info Card -->
+        <div class="p-4 rounded-2xl bg-gradient-to-br from-blue-500/10 to-purple-500/10 border border-blue-500/20 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <div id="sbAccountAvatar" class="w-11 h-11 rounded-xl bg-blue-600 text-white font-bold text-base flex items-center justify-center shrink-0">U</div>
             <div class="min-w-0">
-              <div class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">Đã đăng nhập tài khoản</div>
-              <div id="sbAuthUserEmail" class="text-xs font-mono font-semibold truncate mt-0.5"></div>
-            </div>
-            <button type="button" onclick="sbSignOut()" class="px-3 py-1.5 rounded-lg bg-rose-500/15 text-rose-600 dark:text-rose-400 hover:bg-rose-500/25 text-xs font-semibold shrink-0">Đăng xuất</button>
-          </div>
-
-          <div id="sbAuthFormBox" class="space-y-2.5">
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <div>
-                <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Email</label>
-                <input type="email" id="sbAuthEmailInput" placeholder="ban@example.com" class="w-full text-xs bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500/50" />
+              <div id="sbAccountName" class="text-sm font-bold truncate">Người dùng</div>
+              <div id="sbAuthUserEmail" class="text-xs font-mono text-slate-500 dark:text-slate-400 truncate"></div>
+              <div class="text-[10px] text-emerald-600 dark:text-emerald-400 font-medium mt-0.5 flex items-center gap-1">
+                <i data-lucide="lock" class="w-3 h-3"></i> Chỉ mình bạn xem và sửa được dữ liệu này
               </div>
-              <div>
-                <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Mật khẩu</label>
-                <input type="password" id="sbAuthPassInput" placeholder="Ít nhất 6 ký tự" class="w-full text-xs bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500/50" />
-              </div>
-            </div>
-            <div class="flex gap-2">
-              <button type="button" onclick="sbSignIn()" class="flex-1 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold transition-colors">Đăng nhập</button>
-              <button type="button" onclick="sbSignUp()" class="flex-1 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold transition-colors">Đăng ký mới</button>
             </div>
           </div>
-
-          <details class="rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-[#0f172a]/70 overflow-hidden">
-            <summary class="px-3.5 py-2.5 text-xs font-semibold cursor-pointer select-none flex items-center justify-between text-blue-600 dark:text-blue-400">
-              <span>Hướng dẫn & SQL tạo bảng planner_user_data (RLS chặt chẽ)</span>
-              <i data-lucide="chevron-down" class="w-4 h-4"></i>
-            </summary>
-            <div class="px-3.5 pb-3.5 space-y-2 border-t border-slate-200 dark:border-slate-800 pt-2.5">
-              <p class="text-[11px] text-slate-500 dark:text-slate-400">Chạy đoạn SQL sau trong Supabase <b>SQL Editor</b> (chỉ chủ tài khoản mới đọc/ghi được dữ liệu của mình):</p>
-              <div class="relative">
-                <pre id="sqlAuthCode" class="text-[11px] font-mono bg-slate-900 text-emerald-300 p-3 rounded-xl overflow-x-auto leading-relaxed">create table if not exists public.planner_user_data (
-  user_id uuid primary key references auth.users(id) on delete cascade,
-  payload jsonb not null,
-  updated_at timestamptz default now()
-);
-
-alter table public.planner_user_data enable row level security;
-
-create policy "Users manage own planner data"
-on public.planner_user_data for all
-using (auth.uid() = user_id)
-with check (auth.uid() = user_id);
-
-alter publication supabase_realtime add table public.planner_user_data;</pre>
-                <button type="button" onclick="copySqlBlock('sqlAuthCode')" class="absolute top-2 right-2 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-medium flex items-center gap-1 border border-slate-700">
-                  <i data-lucide="copy" class="w-3 h-3"></i> Copy SQL
-                </button>
-              </div>
-            </div>
-          </details>
+          <button type="button" onclick="confirmSignOut()" class="px-3 py-2 rounded-xl bg-rose-500/15 text-rose-600 dark:text-rose-400 hover:bg-rose-500/25 text-xs font-semibold shrink-0 flex items-center gap-1.5">
+            <i data-lucide="log-out" class="w-3.5 h-3.5"></i> Đăng xuất
+          </button>
         </div>
 
         <!-- Auto-Sync Toggle -->
         <div class="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 dark:bg-[#0f172a]/70 border border-slate-200 dark:border-slate-800">
           <div>
-            <div class="text-xs font-semibold">Tự động đồng bộ (Auto-Sync & Realtime)</div>
-            <div class="text-[11px] text-slate-400">Tự đẩy lên Cloud sau 1.2 giây khi chỉnh sửa và tự nhận thay đổi từ máy khác</div>
+            <div class="text-xs font-semibold">Tự động đồng bộ giữa các thiết bị</div>
+            <div class="text-[11px] text-slate-400">Đăng nhập cùng tài khoản này trên điện thoại hoặc máy tính khác để dùng chung dữ liệu</div>
           </div>
           <label class="relative inline-flex items-center cursor-pointer shrink-0 ml-3">
             <input type="checkbox" id="sbAutoSyncToggle" checked onchange="toggleAutoSyncSetting(this.checked)" class="sr-only peer" />
             <div class="w-10 h-5 bg-slate-300 dark:bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-5 after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-600"></div>
           </label>
-        </div>
-
-        <!-- Quick Share Config to 2nd Device -->
-        <div class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/70 dark:bg-[#0f172a]/50 space-y-2.5">
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-xs font-semibold flex items-center gap-1.5">
-              <i data-lucide="smartphone" class="w-3.5 h-3.5 text-purple-500"></i> Kết nối máy thứ 2 trong 3 giây
-            </span>
-            <button type="button" onclick="copyShareCode()" class="px-2.5 py-1 rounded-lg bg-purple-500/15 hover:bg-purple-500/25 text-purple-600 dark:text-purple-400 text-[11px] font-semibold flex items-center gap-1">
-              <i data-lucide="share-2" class="w-3 h-3"></i> Copy mã kết nối
-            </button>
-          </div>
-          <div class="flex gap-2">
-            <input type="text" id="sbImportShareCode" placeholder="Dán mã kết nối từ máy khác vào đây..." class="flex-1 font-mono text-[11px] bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-purple-500/50" />
-            <button type="button" onclick="applyShareCode()" class="px-3 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-semibold shrink-0">Áp dụng</button>
-          </div>
         </div>
 
         <!-- Manual Pull / Push Actions -->
@@ -1015,17 +1172,77 @@ alter publication supabase_realtime add table public.planner_user_data;</pre>
             <i data-lucide="cloud-upload" class="w-4 h-4 text-emerald-500"></i> Đẩy lên Cloud (Push)
           </button>
         </div>
+
+        <!-- Admin SQL Setup Guide -->
+        <details id="sbSqlDetails" class="rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-[#0f172a]/70 overflow-hidden">
+          <summary class="px-3.5 py-2.5 text-xs font-semibold cursor-pointer select-none flex items-center justify-between text-blue-600 dark:text-blue-400">
+            <span>SQL tạo bảng dữ liệu đa tài khoản (chạy 1 lần trên Supabase)</span>
+            <i data-lucide="chevron-down" class="w-4 h-4"></i>
+          </summary>
+          <div class="px-3.5 pb-3.5 space-y-2.5 border-t border-slate-200 dark:border-slate-800 pt-2.5">
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">Vào Supabase Dashboard → <b>SQL Editor</b> → dán đoạn lệnh sau và bấm <b>Run</b> để tạo bảng <code>planner_user_data</code> với bảo mật RLS (mỗi tài khoản chỉ thấy dữ liệu của chính mình):</p>
+            <div class="relative">
+              <pre id="sqlAuthCode" class="text-[11px] font-mono bg-slate-900 text-emerald-300 p-3 rounded-xl overflow-x-auto leading-relaxed">create table if not exists public.planner_user_data (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  payload jsonb not null default '{}'::jsonb,
+  updated_at timestamptz default now()
+);
+
+alter table public.planner_user_data enable row level security;
+
+drop policy if exists "Users manage own planner data" on public.planner_user_data;
+create policy "Users manage own planner data"
+on public.planner_user_data for all
+using (auth.uid() = user_id)
+with check (auth.uid() = user_id);
+
+do $$
+begin
+  alter publication supabase_realtime add table public.planner_user_data;
+exception when duplicate_object then
+  null;
+end $$;</pre>
+              <button type="button" onclick="copySqlBlock('sqlAuthCode')" class="absolute top-2 right-2 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-medium flex items-center gap-1 border border-slate-700">
+                <i data-lucide="copy" class="w-3 h-3"></i> Copy SQL
+              </button>
+            </div>
+            <p class="text-[11px] text-slate-400">Mẹo: Nếu muốn người dùng mới đăng ký xong vào web dùng ngay không cần mở email xác nhận, vào <b>Authentication → Providers → Email</b> trên Supabase và tắt mục <b>Confirm email</b>.</p>
+          </div>
+        </details>
+
+        <!-- Advanced Supabase Project Config -->
+        <details class="rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-[#0f172a]/70 overflow-hidden">
+          <summary class="px-3.5 py-2.5 text-xs font-semibold cursor-pointer select-none flex items-center justify-between text-slate-600 dark:text-slate-300">
+            <span>Cấu hình dự án Supabase (Nâng cao)</span>
+            <i data-lucide="chevron-down" class="w-4 h-4"></i>
+          </summary>
+          <div class="px-3.5 pb-3.5 space-y-3 border-t border-slate-200 dark:border-slate-800 pt-2.5">
+            <div>
+              <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Supabase Project URL</label>
+              <input type="url" id="sbUrlInput" placeholder="https://xxxx.supabase.co" class="w-full font-mono text-xs bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500/50" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Supabase Anon Public Key</label>
+              <div class="relative">
+                <input type="password" id="sbKeyInput" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." class="w-full font-mono text-xs bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700 rounded-xl pl-3 pr-10 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500/50" />
+                <button type="button" onclick="toggleSbKeyVisibility()" class="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200" title="Ẩn/Hiện Key">
+                  <i id="sbKeyEyeIcon" data-lucide="eye" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
+            <button type="button" onclick="saveSupabaseProjectSettings()" class="w-full py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold transition-colors">
+              Lưu cấu hình dự án & Kiểm tra lại
+            </button>
+          </div>
+        </details>
       </div>
 
       <!-- Modal Footer -->
-      <div class="px-5 py-3.5 border-t border-slate-200 dark:border-slate-700/80 flex items-center justify-between gap-2 shrink-0 bg-slate-50/70 dark:bg-[#0b1120]/50">
-        <button type="button" onclick="disconnectSupabase()" class="px-3.5 py-2 rounded-xl text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 transition-colors">Ngắt kết nối</button>
-        <div class="flex items-center gap-2">
-          <button type="button" onclick="closeModal('supabaseModal')" class="px-4 py-2 rounded-xl text-xs font-medium bg-slate-200/70 dark:bg-slate-800 hover:bg-slate-300/70 dark:hover:bg-slate-700">Đóng</button>
-          <button type="button" onclick="saveAndConnectSupabase()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white shadow-sm flex items-center gap-1.5">
-            <i data-lucide="plug-zap" class="w-3.5 h-3.5"></i> Kiểm tra & Lưu kết nối
-          </button>
-        </div>
+      <div class="px-5 py-3.5 border-t border-slate-200 dark:border-slate-700/80 flex items-center justify-end gap-2 shrink-0 bg-slate-50/70 dark:bg-[#0b1120]/50">
+        <button type="button" onclick="closeModal('supabaseModal')" class="px-4 py-2 rounded-xl text-xs font-medium bg-slate-200/70 dark:bg-slate-800 hover:bg-slate-300/70 dark:hover:bg-slate-700">Đóng</button>
+        <button type="button" onclick="manualSyncNow()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white shadow-sm flex items-center gap-1.5">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Đồng bộ ngay
+        </button>
       </div>
     </div>
   </div>
@@ -1036,20 +1253,19 @@ alter publication supabase_realtime add table public.planner_user_data;</pre>
   <!-- ==================== APPLICATION JAVASCRIPT ==================== -->
   <script>
     // =========================================================================
-    // 0. CẤU HÌNH SUPABASE MẶC ĐỊNH (ĐÃ GẮN SẴN DỰ ÁN CỦA BẠN)
+    // 0. CẤU HÌNH SUPABASE MẶC ĐỊNH (CHẾ ĐỘ ĐA TÀI KHOẢN RIÊNG BIỆT)
     // =========================================================================
     const DEFAULT_SUPABASE_CONFIG = {
       url: 'https://tdrctqzjzhplmghvpsdd.supabase.co',
       anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRkcmN0cXpqemhwbG1naHZwc2RkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc2NjA2MzMsImV4cCI6MjExMzIzNjYzM30.IDNLNufKgBD1zW9exGI45OgSSsR70RW7s7cK_2LC_Nc',
-      mode: 'synckey',
-      syncKey: 'tran-cuong-sync-2026',
     };
 
     // =========================================================================
     // 1. CONSTANTS & CONFIGURATION
     // =========================================================================
-    const STORAGE_KEY = 'lich_hoc_cong_viec_v2';
-    const SUPABASE_CONFIG_KEY = 'lich_hoc_cong_viec_supabase_cfg_v1';
+    const STORAGE_KEY_PREFIX = 'lich_hoc_cong_viec_user_';
+    const THEME_PREF_KEY = 'lich_hoc_cong_viec_theme_pref';
+    const SUPABASE_CONFIG_KEY = 'lich_hoc_cong_viec_supabase_auth_cfg_v2';
     const CLIENT_ID = 'client_' + Math.random().toString(36).slice(2, 10) + '_' + Date.now();
 
     const UNCATEGORIZED = {
@@ -1082,38 +1298,55 @@ alter publication supabase_realtime add table public.planner_user_data;</pre>
     // =========================================================================
     // 2. APPLICATION & UI STATE
     // =========================================================================
-    function createEmptyState() {
+    function createEmptyState(defaultName = 'Người dùng') {
+      const savedTheme = localStorage.getItem(THEME_PREF_KEY);
       return {
-        profileName: 'Trần Cường',
-        theme: 'dark',
+        profileName: defaultName,
+        theme: savedTheme === 'light' ? 'light' : 'dark',
         categories: [],
         schedules: [],
         tasks: [],
         notes: '',
+        updatedAt: 0,
       };
     }
 
-    function loadState() {
+    function getUserStorageKey(userId) {
+      return `${STORAGE_KEY_PREFIX}${userId || 'guest'}`;
+    }
+
+    function getDefaultNameFromUser(user) {
+      if (!user) return 'Người dùng';
+      const metaName = user.user_metadata?.full_name || user.user_metadata?.name;
+      if (metaName && String(metaName).trim()) return String(metaName).trim();
+      if (user.email) return user.email.split('@')[0];
+      return 'Người dùng';
+    }
+
+    function loadStateForUser(user) {
+      const defaultName = getDefaultNameFromUser(user);
+      if (!user || !user.id) return createEmptyState(defaultName);
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return createEmptyState();
+        const raw = localStorage.getItem(getUserStorageKey(user.id));
+        if (!raw) return createEmptyState(defaultName);
         const parsed = JSON.parse(raw);
         return {
-          profileName: parsed.profileName || 'Trần Cường',
+          profileName: parsed.profileName || defaultName,
           theme: parsed.theme === 'light' ? 'light' : 'dark',
           categories: Array.isArray(parsed.categories) ? parsed.categories : [],
           schedules: Array.isArray(parsed.schedules) ? parsed.schedules : (Array.isArray(parsed.schedule) ? parsed.schedule : []),
           tasks: Array.isArray(parsed.tasks) ? parsed.tasks : [],
           notes: typeof parsed.notes === 'string' ? parsed.notes : (parsed.scratchpad || ''),
+          updatedAt: Number(parsed.updatedAt) || 0,
         };
       } catch (e) {
         console.error('Lỗi đọc localStorage:', e);
-        return createEmptyState();
+        return createEmptyState(defaultName);
       }
     }
 
-    // Core persisted workspace state
-    let appState = loadState();
+    // Core persisted workspace state (loaded per authenticated user)
+    let appState = createEmptyState('Người dùng');
 
     // Ephemeral UI & Pomodoro state
     let currentView = 'dashboard';
@@ -1132,11 +1365,17 @@ alter publication supabase_realtime add table public.planner_user_data;</pre>
     let pomoSessionsToday = 0;
 
     // =========================================================================
-    // 3. STATE PERSISTENCE
+    // 3. STATE PERSISTENCE (ISOLATED PER USER)
     // =========================================================================
     function saveState(stateObj = appState, skipCloudPush = false) {
+      if (!skipCloudPush) {
+        stateObj.updatedAt = Date.now();
+      }
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(stateObj));
+        localStorage.setItem(THEME_PREF_KEY, stateObj.theme || 'dark');
+        if (sbUser && sbUser.id) {
+          localStorage.setItem(getUserStorageKey(sbUser.id), JSON.stringify(stateObj));
+        }
       } catch (e) {
         console.error('Lỗi lưu localStorage:', e);
       }
@@ -1494,25 +1733,41 @@ alter publication supabase_realtime add table public.planner_user_data;</pre>
       const desktopLabel = document.getElementById('themeLabelDesktop');
       const desktopIcon = document.getElementById('themeIconDesktop');
       const mobileIcon = document.getElementById('themeIconMobile');
+      const authIcon = document.getElementById('themeIconAuth');
 
-      if (desktopLabel) desktopLabel.textContent = isDark ? 'Chế độ Sáng' : 'Chế độ Tối';
+      if (desktopLabel) desktopLabel.textContent = isDark ? 'Sáng' : 'Tối';
       if (desktopIcon) desktopIcon.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
       if (mobileIcon) mobileIcon.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
+      if (authIcon) authIcon.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
       lucide.createIcons();
     }
 
     function toggleTheme() {
       appState.theme = appState.theme === 'dark' ? 'light' : 'dark';
-      saveState();
+      localStorage.setItem(THEME_PREF_KEY, appState.theme);
+      if (sbUser && sbUser.id) {
+        saveState();
+      }
       applyTheme();
     }
 
     function renderProfile() {
-      const name = appState.profileName || 'Trần Cường';
+      const name = appState.profileName || getDefaultNameFromUser(sbUser);
+      const email = sbUser?.email || '';
       document.title = `Lịch Học & Công Việc — ${name}`;
       document.getElementById('sidebarProfileName').textContent = name;
       document.getElementById('mobileProfileName').textContent = name;
       document.getElementById('dashboardProfileName').textContent = name;
+
+      const emailSidebar = document.getElementById('sidebarUserEmail');
+      if (emailSidebar) emailSidebar.textContent = email;
+
+      const accName = document.getElementById('sbAccountName');
+      const accAvatar = document.getElementById('sbAccountAvatar');
+      const accEmail = document.getElementById('sbAuthUserEmail');
+      if (accName) accName.textContent = name;
+      if (accAvatar) accAvatar.textContent = (name.trim().charAt(0) || 'U').toUpperCase();
+      if (accEmail) accEmail.textContent = email;
     }
 
     function openProfileModal() {
@@ -1520,7 +1775,7 @@ alter publication supabase_realtime add table public.planner_user_data;</pre>
       openModal('profileModal');
     }
 
-    function saveProfileName(e) {
+    async function saveProfileName(e) {
       e.preventDefault();
       const val = document.getElementById('profileNameInput').value.trim();
       if (!val) return;
@@ -1529,6 +1784,12 @@ alter publication supabase_realtime add table public.planner_user_data;</pre>
       renderProfile();
       closeModal('profileModal');
       showToast('Đã cập nhật tên hiển thị!');
+      // Also update display name in Supabase Auth user metadata
+      if (sbClient && sbUser) {
+        try {
+          await sbClient.auth.updateUser({ data: { full_name: val } });
+        } catch (err) {}
+      }
     }
 
     function switchView(viewName) {
@@ -2519,24 +2780,23 @@ alter publication supabase_realtime add table public.planner_user_data;</pre>
 
     function confirmResetAllData() {
       showConfirm(
-        'Đặt lại toàn bộ dữ liệu?',
-        'Thao tác này sẽ xóa toàn bộ phân loại, thời khóa biểu, công việc và ghi chú hiện tại để bắt đầu lại từ đầu. Bạn nên Xuất JSON sao lưu trước nếu cần.',
+        'Đặt lại dữ liệu của bạn?',
+        'Thao tác này sẽ xóa toàn bộ phân loại, thời khóa biểu, công việc và ghi chú trong tài khoản của bạn để bắt đầu lại từ đầu. Bạn nên Xuất JSON sao lưu trước nếu cần.',
         () => {
           const keepTheme = appState.theme;
           const keepName = appState.profileName;
-          appState = createEmptyState();
+          appState = createEmptyState(keepName);
           appState.theme = keepTheme;
-          appState.profileName = keepName;
           timetableCategoryFilter = 'all';
           saveState();
           renderAll();
-          showToast('Đã đặt lại toàn bộ dữ liệu về trống sạch.', 'info');
+          showToast('Đã đặt lại toàn bộ dữ liệu trong tài khoản của bạn.', 'info');
         }
       );
     }
 
     // =========================================================================
-    // 12B. SUPABASE CLOUD SYNC & REALTIME MODULE
+    // 12B. SUPABASE MULTI-USER AUTH & CLOUD SYNC MODULE
     // =========================================================================
     let sbConfig = loadSupabaseConfig();
     let sbClient = null;
@@ -2547,7 +2807,7 @@ alter publication supabase_realtime add table public.planner_user_data;</pre>
     let sbLastRemoteUpdatedAt = '';
     let sbStatus = 'disconnected'; // 'disconnected' | 'syncing' | 'synced' | 'error'
     let sbLastSyncTime = '';
-    let sbActiveTab = sbConfig.mode || 'synckey';
+    let sbTableMissing = false;
 
     function loadSupabaseConfig() {
       try {
@@ -2555,10 +2815,8 @@ alter publication supabase_realtime add table public.planner_user_data;</pre>
         if (raw) {
           const parsed = JSON.parse(raw);
           return {
-            url: parsed.url || DEFAULT_SUPABASE_CONFIG.url || '',
-            anonKey: parsed.anonKey || DEFAULT_SUPABASE_CONFIG.anonKey || '',
-            mode: parsed.mode || DEFAULT_SUPABASE_CONFIG.mode || 'synckey',
-            syncKey: parsed.syncKey || DEFAULT_SUPABASE_CONFIG.syncKey || '',
+            url: parsed.url || DEFAULT_SUPABASE_CONFIG.url,
+            anonKey: parsed.anonKey || DEFAULT_SUPABASE_CONFIG.anonKey,
             autoSync: parsed.autoSync !== undefined ? Boolean(parsed.autoSync) : true,
           };
         }
@@ -2566,10 +2824,8 @@ alter publication supabase_realtime add table public.planner_user_data;</pre>
         console.error('Lỗi đọc cấu hình Supabase:', e);
       }
       return {
-        url: DEFAULT_SUPABASE_CONFIG.url || '',
-        anonKey: DEFAULT_SUPABASE_CONFIG.anonKey || '',
-        mode: DEFAULT_SUPABASE_CONFIG.mode || 'synckey',
-        syncKey: DEFAULT_SUPABASE_CONFIG.syncKey || '',
+        url: DEFAULT_SUPABASE_CONFIG.url,
+        anonKey: DEFAULT_SUPABASE_CONFIG.anonKey,
         autoSync: true,
       };
     }
@@ -2580,6 +2836,12 @@ alter publication supabase_realtime add table public.planner_user_data;</pre>
       } catch (e) {
         console.error('Lỗi lưu cấu hình Supabase:', e);
       }
+    }
+
+    function setTableMissingFlag(missing) {
+      sbTableMissing = Boolean(missing);
+      const banner = document.getElementById('sbTableMissingBanner');
+      if (banner) banner.classList.toggle('hidden', !sbTableMissing);
     }
 
     function updateSyncStatusUI(status, detailMsg = '') {
@@ -2594,10 +2856,10 @@ alter publication supabase_realtime add table public.planner_user_data;</pre>
       const modalSub = document.getElementById('sbModalStatusSub');
 
       const map = {
-        disconnected: { dot: 'bg-slate-400', text: 'Chưa kết nối Cloud', short: 'Cloud', sub: 'Bấm để thiết lập' },
-        syncing:      { dot: 'bg-amber-400 animate-pulse', text: 'Đang đồng bộ...', short: 'Đang đồng bộ', sub: 'Đang trao đổi dữ liệu' },
-        synced:       { dot: 'bg-emerald-500', text: 'Đã đồng bộ', short: 'Đã đồng bộ', sub: sbLastSyncTime ? `Lúc ${sbLastSyncTime}` : 'Đã kết nối Realtime' },
-        error:        { dot: 'bg-rose-500', text: 'Lỗi đồng bộ', short: 'Lỗi Cloud', sub: detailMsg || 'Kiểm tra lại kết nối' },
+        disconnected: { dot: 'bg-slate-400', text: 'Chưa kết nối Cloud', short: 'Cloud', sub: 'Ngoại tuyến' },
+        syncing:      { dot: 'bg-amber-400 animate-pulse', text: 'Đang đồng bộ...', short: 'Đang đồng bộ', sub: 'Đang lưu lên Cloud' },
+        synced:       { dot: 'bg-emerald-500', text: 'Đã đồng bộ', short: 'Đã đồng bộ', sub: sbLastSyncTime ? `Lúc ${sbLastSyncTime}` : 'Tài khoản cá nhân' },
+        error:        { dot: 'bg-rose-500', text: sbTableMissing ? 'Cần tạo bảng SQL' : 'Lỗi đồng bộ', short: 'Lỗi Cloud', sub: detailMsg || 'Kiểm tra lại kết nối' },
       };
 
       const cfg = map[status] || map.disconnected;
@@ -2614,24 +2876,40 @@ alter publication supabase_realtime add table public.planner_user_data;</pre>
       });
     }
 
+    function isTableMissingError(err) {
+      if (!err) return false;
+      const code = String(err.code || '');
+      const msg = String(err.message || err);
+      return code === '42P01' || code === 'PGRST205' || msg.includes('does not exist') || msg.includes('Could not find the table');
+    }
+
     function translateSupabaseError(err) {
       if (!err) return 'Lỗi không xác định.';
       const msg = String(err.message || err.error_description || err);
       const code = String(err.code || '');
       if (!navigator.onLine || msg.includes('Failed to fetch') || msg.includes('NetworkError')) {
-        return 'Mất kết nối mạng hoặc sai Supabase Project URL.';
+        return 'Mất kết nối mạng hoặc không thể kết nối máy chủ Supabase.';
       }
-      if (code === '42P01' || msg.includes('does not exist') || msg.includes('Could not find the table')) {
-        return 'Chưa tạo bảng trên Supabase! Hãy mở phần hướng dẫn SQL và bấm Run trong SQL Editor.';
+      if (isTableMissingError(err)) {
+        return 'Chưa tạo bảng planner_user_data trên Supabase! Hãy mở mục SQL và chạy 1 lần trong SQL Editor.';
       }
       if (code === '42501' || msg.toLowerCase().includes('row-level security') || msg.toLowerCase().includes('permission denied')) {
-        return 'Lỗi phân quyền RLS (42501). Hãy kiểm tra lại Policy hoặc đăng nhập tài khoản.';
+        return 'Lỗi phân quyền RLS (42501). Hãy chạy lại đoạn SQL tạo Policy cho bảng planner_user_data.';
       }
       if (msg.includes('Invalid API key') || msg.includes('JWT')) {
-        return 'Supabase Anon Public Key không hợp lệ.';
+        return 'Supabase Anon Key không hợp lệ.';
       }
       if (msg.includes('Invalid login credentials')) {
-        return 'Sai email hoặc mật khẩu đăng nhập.';
+        return 'Sai email hoặc mật khẩu. Vui lòng kiểm tra lại!';
+      }
+      if (msg.includes('Email not confirmed')) {
+        return 'Email chưa được xác nhận. Vui lòng mở hộp thư bấm link xác nhận (hoặc tắt Confirm Email trong Supabase Auth).';
+      }
+      if (msg.includes('User already registered')) {
+        return 'Email này đã được đăng ký tài khoản rồi. Hãy chuyển sang tab Đăng nhập!';
+      }
+      if (msg.toLowerCase().includes('rate limit')) {
+        return 'Bạn thao tác quá nhanh. Vui lòng đợi khoảng 1 phút rồi thử lại.';
       }
       return msg;
     }
@@ -2644,32 +2922,203 @@ alter publication supabase_realtime add table public.planner_user_data;</pre>
     }
 
     function isSupabaseReady() {
-      if (!sbClient) return false;
-      if (sbConfig.mode === 'synckey') return Boolean(sbConfig.syncKey && sbConfig.syncKey.trim());
-      if (sbConfig.mode === 'auth') return Boolean(sbUser && sbUser.id);
-      return false;
+      return Boolean(sbClient && sbUser && sbUser.id);
     }
 
-    function openSupabaseModal() {
+    // ==================== AUTH GATE UI & HANDLERS ====================
+    function switchAuthTab(tab) {
+      const isLogin = tab === 'login';
+      document.getElementById('authLoginForm').classList.toggle('hidden', !isLogin);
+      document.getElementById('authRegisterForm').classList.toggle('hidden', isLogin);
+      hideAuthMessage();
+
+      const activeCls = 'py-2 rounded-lg text-xs font-semibold transition-all bg-white dark:bg-[#1e293b] text-blue-600 dark:text-blue-400 shadow-sm';
+      const inactiveCls = 'py-2 rounded-lg text-xs font-semibold transition-all text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200';
+      document.getElementById('authTabBtnLogin').className = isLogin ? activeCls : inactiveCls;
+      document.getElementById('authTabBtnRegister').className = !isLogin ? activeCls : inactiveCls;
+    }
+
+    function toggleAuthPasswordVisibility(inputId, iconId) {
+      const inp = document.getElementById(inputId);
+      const ic = document.getElementById(iconId);
+      if (!inp || !ic) return;
+      const isPass = inp.type === 'password';
+      inp.type = isPass ? 'text' : 'password';
+      ic.setAttribute('data-lucide', isPass ? 'eye-off' : 'eye');
+      lucide.createIcons();
+    }
+
+    function showAuthMessage(message, type = 'error') {
+      const box = document.getElementById('authAlertBox');
+      if (!box) return;
+      const styles = {
+        error: 'bg-rose-500/10 border-rose-500/30 text-rose-600 dark:text-rose-400',
+        success: 'bg-emerald-500/10 border-emerald-500/30 text-emerald-600 dark:text-emerald-400',
+        info: 'bg-blue-500/10 border-blue-500/30 text-blue-600 dark:text-blue-400',
+      };
+      box.className = `p-3 rounded-xl text-xs leading-relaxed border ${styles[type] || styles.info}`;
+      box.textContent = message;
+      box.classList.remove('hidden');
+    }
+
+    function hideAuthMessage() {
+      const box = document.getElementById('authAlertBox');
+      if (box) box.classList.add('hidden');
+    }
+
+    function showAuthGateCard() {
+      document.getElementById('appShell').classList.add('hidden');
+      document.getElementById('authGateScreen').classList.remove('hidden');
+      document.getElementById('authLoadingBox').classList.add('hidden');
+      document.getElementById('authCardBox').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    async function handleAuthLogin(e) {
+      e.preventDefault();
+      hideAuthMessage();
+      if (!sbClient) {
+        showAuthMessage('Không thể khởi tạo kết nối Supabase. Vui lòng tải lại trang.', 'error');
+        return;
+      }
+      const email = document.getElementById('loginEmail').value.trim();
+      const password = document.getElementById('loginPassword').value;
+      const btn = document.getElementById('btnAuthLoginSubmit');
+      btn.disabled = true;
+      btn.classList.add('opacity-70');
+
+      try {
+        const { data, error } = await sbClient.auth.signInWithPassword({ email, password });
+        if (error) {
+          showAuthMessage(translateSupabaseError(error), 'error');
+          return;
+        }
+        if (data?.user) {
+          showToast('Đăng nhập thành công!');
+          await enterAppForUser(data.user);
+        }
+      } catch (err) {
+        showAuthMessage(translateSupabaseError(err), 'error');
+      } finally {
+        btn.disabled = false;
+        btn.classList.remove('opacity-70');
+      }
+    }
+
+    async function handleAuthRegister(e) {
+      e.preventDefault();
+      hideAuthMessage();
+      if (!sbClient) {
+        showAuthMessage('Không thể khởi tạo kết nối Supabase. Vui lòng tải lại trang.', 'error');
+        return;
+      }
+      const fullName = document.getElementById('regName').value.trim();
+      const email = document.getElementById('regEmail').value.trim();
+      const password = document.getElementById('regPassword').value;
+      const confirmPass = document.getElementById('regPasswordConfirm').value;
+
+      if (!fullName) {
+        showAuthMessage('Vui lòng nhập tên hiển thị của bạn.', 'error');
+        return;
+      }
+      if (password.length < 6) {
+        showAuthMessage('Mật khẩu cần có ít nhất 6 ký tự.', 'error');
+        return;
+      }
+      if (password !== confirmPass) {
+        showAuthMessage('Mật khẩu nhập lại không khớp!', 'error');
+        return;
+      }
+
+      const btn = document.getElementById('btnAuthRegSubmit');
+      btn.disabled = true;
+      btn.classList.add('opacity-70');
+
+      try {
+        const { data, error } = await sbClient.auth.signUp({
+          email,
+          password,
+          options: { data: { full_name: fullName } },
+        });
+        if (error) {
+          showAuthMessage(translateSupabaseError(error), 'error');
+          return;
+        }
+        if (data?.session && data?.user) {
+          showToast('Tạo tài khoản thành công! Chào mừng bạn.');
+          await enterAppForUser(data.user);
+        } else {
+          showAuthMessage('Đăng ký thành công! Vui lòng kiểm tra hộp thư Email để bấm link xác nhận tài khoản, sau đó quay lại tab Đăng nhập.', 'success');
+          document.getElementById('loginEmail').value = email;
+          document.getElementById('authRegisterForm').reset();
+        }
+      } catch (err) {
+        showAuthMessage(translateSupabaseError(err), 'error');
+      } finally {
+        btn.disabled = false;
+        btn.classList.remove('opacity-70');
+      }
+    }
+
+    async function enterAppForUser(user) {
+      sbUser = user;
+      sbLastRemoteUpdatedAt = '';
+      setTableMissingFlag(false);
+
+      // Load ONLY this specific user's local cache
+      appState = loadStateForUser(user);
+      timetableCategoryFilter = 'all';
+
+      // Switch screens: Hide Auth Gate -> Show App Shell
+      document.getElementById('authGateScreen').classList.add('hidden');
+      document.getElementById('appShell').classList.remove('hidden');
+
+      applyTheme();
+      switchView('dashboard');
+      await connectAndInitialSync(true);
+    }
+
+    function exitAppToAuthGate() {
+      unsubscribeRealtime();
+      clearTimeout(sbSyncTimer);
+      sbUser = null;
+      sbLastRemoteUpdatedAt = '';
+      setTableMissingFlag(false);
+      appState = createEmptyState('Người dùng');
+      document.getElementById('authLoginForm').reset();
+      document.getElementById('authRegisterForm').reset();
+      switchAuthTab('login');
+      showAuthGateCard();
+    }
+
+    function confirmSignOut() {
+      showConfirm(
+        'Đăng xuất tài khoản?',
+        'Dữ liệu của bạn đã được lưu trên Cloud. Bạn có thể đăng nhập lại trên thiết bị này hoặc thiết bị khác bất kỳ lúc nào.',
+        () => sbSignOut()
+      );
+    }
+
+    async function sbSignOut() {
+      closeModal('supabaseModal');
+      try {
+        if (sbClient) await sbClient.auth.signOut();
+      } catch (e) {}
+      exitAppToAuthGate();
+      showToast('Đã đăng xuất an toàn.', 'info');
+    }
+
+    // ==================== CLOUD MODAL & SETTINGS ====================
+    function openSupabaseModal(expandSql = false) {
       document.getElementById('sbUrlInput').value = sbConfig.url || '';
       document.getElementById('sbKeyInput').value = sbConfig.anonKey || '';
-      document.getElementById('sbSyncKeyInput').value = sbConfig.syncKey || '';
       document.getElementById('sbAutoSyncToggle').checked = sbConfig.autoSync !== false;
-      switchSbModeTab(sbConfig.mode || 'synckey');
-      renderSbAuthUI();
+      const sqlDetails = document.getElementById('sbSqlDetails');
+      if (sqlDetails && (expandSql || sbTableMissing)) {
+        sqlDetails.open = true;
+      }
+      renderProfile();
       openModal('supabaseModal');
-    }
-
-    function switchSbModeTab(mode) {
-      sbActiveTab = mode;
-      const isSync = mode === 'synckey';
-      document.getElementById('sbTabSyncKey').classList.toggle('hidden', !isSync);
-      document.getElementById('sbTabAuth').classList.toggle('hidden', isSync);
-
-      const activeCls = 'py-2 px-3 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 bg-white dark:bg-[#1e293b] text-blue-600 dark:text-blue-400 shadow-sm';
-      const inactiveCls = 'py-2 px-3 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200';
-      document.getElementById('sbTabBtnSyncKey').className = isSync ? activeCls : inactiveCls;
-      document.getElementById('sbTabBtnAuth').className = !isSync ? activeCls : inactiveCls;
     }
 
     function toggleSbKeyVisibility() {
@@ -2679,17 +3128,6 @@ alter publication supabase_realtime add table public.planner_user_data;</pre>
       inp.type = isPass ? 'text' : 'password';
       ic.setAttribute('data-lucide', isPass ? 'eye-off' : 'eye');
       lucide.createIcons();
-    }
-
-    function generateRandomSyncKey() {
-      const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
-      let out = '';
-      for (let i = 0; i < 16; i++) {
-        if (i > 0 && i % 4 === 0) out += '-';
-        out += chars[Math.floor(Math.random() * chars.length)];
-      }
-      document.getElementById('sbSyncKeyInput').value = out;
-      showToast('Đã tạo mã đồng bộ ngẫu nhiên!', 'info');
     }
 
     function copyTextFallback(text) {
@@ -2707,41 +3145,7 @@ alter publication supabase_realtime add table public.planner_user_data;</pre>
       const el = document.getElementById(preId);
       if (!el) return;
       copyTextFallback(el.textContent);
-      showToast('Đã copy đoạn SQL! Hãy dán vào Supabase SQL Editor.');
-    }
-
-    function copyShareCode() {
-      const url = document.getElementById('sbUrlInput').value.trim();
-      const anonKey = document.getElementById('sbKeyInput').value.trim();
-      const syncKey = document.getElementById('sbSyncKeyInput').value.trim();
-      if (!url || !anonKey) {
-        showToast('Hãy nhập Supabase URL và Anon Key trước khi copy mã!', 'warning');
-        return;
-      }
-      const payload = { url, anonKey, mode: sbActiveTab, syncKey };
-      const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
-      copyTextFallback(encoded);
-      showToast('Đã copy mã kết nối! Gửi mã này sang máy thứ 2 để dán vào.');
-    }
-
-    async function applyShareCode() {
-      const raw = document.getElementById('sbImportShareCode').value.trim();
-      if (!raw) {
-        showToast('Hãy dán mã kết nối từ máy khác vào ô trước.', 'warning');
-        return;
-      }
-      try {
-        const decoded = JSON.parse(decodeURIComponent(escape(atob(raw))));
-        if (!decoded.url || !decoded.anonKey) throw new Error('Thiếu thông tin');
-        document.getElementById('sbUrlInput').value = decoded.url;
-        document.getElementById('sbKeyInput').value = decoded.anonKey;
-        document.getElementById('sbSyncKeyInput').value = decoded.syncKey || '';
-        switchSbModeTab(decoded.mode || 'synckey');
-        document.getElementById('sbImportShareCode').value = '';
-        await saveAndConnectSupabase();
-      } catch (e) {
-        showToast('Mã kết nối không hợp lệ!', 'error');
-      }
+      showToast('Đã copy đoạn SQL! Hãy dán vào Supabase SQL Editor và bấm Run.');
     }
 
     function toggleAutoSyncSetting(checked) {
@@ -2755,134 +3159,57 @@ alter publication supabase_realtime add table public.planner_user_data;</pre>
       showToast(checked ? 'Đã bật Tự động đồng bộ.' : 'Đã tắt Tự động đồng bộ.', 'info');
     }
 
-    function renderSbAuthUI() {
-      const loggedBox = document.getElementById('sbAuthLoggedInBox');
-      const formBox = document.getElementById('sbAuthFormBox');
-      const emailEl = document.getElementById('sbAuthUserEmail');
-      if (!loggedBox || !formBox) return;
-      if (sbUser && sbUser.email) {
-        loggedBox.classList.remove('hidden');
-        formBox.classList.add('hidden');
-        emailEl.textContent = sbUser.email;
-      } else {
-        loggedBox.classList.add('hidden');
-        formBox.classList.remove('hidden');
-      }
-    }
-
-    function ensureSupabaseClientFromInputs() {
+    async function saveSupabaseProjectSettings() {
       const url = document.getElementById('sbUrlInput').value.trim();
       const anonKey = document.getElementById('sbKeyInput').value.trim();
       if (!url || !anonKey) {
-        showToast('Vui lòng nhập đầy đủ Supabase Project URL và Anon Key.', 'warning');
-        return false;
-      }
-      if (!window.supabase || !window.supabase.createClient) {
-        showToast('Không tải được thư viện Supabase từ CDN.', 'error');
-        return false;
+        showToast('Vui lòng nhập đầy đủ URL và Anon Key.', 'warning');
+        return;
       }
       sbConfig.url = url;
       sbConfig.anonKey = anonKey;
-      sbConfig.mode = sbActiveTab;
-      sbConfig.syncKey = document.getElementById('sbSyncKeyInput').value.trim();
       saveSupabaseConfig();
       sbClient = window.supabase.createClient(sbConfig.url, sbConfig.anonKey);
-      return true;
-    }
-
-    async function sbSignIn() {
-      if (!ensureSupabaseClientFromInputs()) return;
-      const email = document.getElementById('sbAuthEmailInput').value.trim();
-      const password = document.getElementById('sbAuthPassInput').value;
-      if (!email || !password) {
-        showToast('Vui lòng nhập Email và Mật khẩu.', 'warning');
-        return;
-      }
-      updateSyncStatusUI('syncing');
-      const { data, error } = await sbClient.auth.signInWithPassword({ email, password });
-      if (error) {
-        const msg = translateSupabaseError(error);
-        updateSyncStatusUI('error', msg);
-        showToast(msg, 'error');
-        return;
-      }
-      sbUser = data.user;
-      renderSbAuthUI();
-      showToast('Đăng nhập Supabase thành công!');
-      await connectAndInitialSync();
-    }
-
-    async function sbSignUp() {
-      if (!ensureSupabaseClientFromInputs()) return;
-      const email = document.getElementById('sbAuthEmailInput').value.trim();
-      const password = document.getElementById('sbAuthPassInput').value;
-      if (!email || password.length < 6) {
-        showToast('Nhập Email hợp lệ và mật khẩu tối thiểu 6 ký tự.', 'warning');
-        return;
-      }
-      const { data, error } = await sbClient.auth.signUp({ email, password });
-      if (error) {
-        showToast(translateSupabaseError(error), 'error');
-        return;
-      }
-      if (data.session && data.user) {
-        sbUser = data.user;
-        renderSbAuthUI();
-        showToast('Đăng ký & đăng nhập thành công!');
-        await connectAndInitialSync();
+      const { data } = await sbClient.auth.getSession();
+      if (data?.session?.user) {
+        sbUser = data.session.user;
+        await connectAndInitialSync(false);
       } else {
-        showToast('Đã gửi email xác nhận! Hãy kiểm tra hộp thư rồi đăng nhập.', 'info');
+        closeModal('supabaseModal');
+        exitAppToAuthGate();
+        showToast('Đã đổi dự án Supabase. Vui lòng đăng nhập lại.', 'info');
       }
     }
 
-    async function sbSignOut() {
-      if (sbClient) {
-        await sbClient.auth.signOut();
-      }
-      sbUser = null;
-      unsubscribeRealtime();
-      renderSbAuthUI();
-      updateSyncStatusUI('disconnected');
-      showToast('Đã đăng xuất tài khoản Supabase.', 'info');
-    }
-
-    async function saveAndConnectSupabase() {
-      if (!ensureSupabaseClientFromInputs()) return;
-      if (sbConfig.mode === 'synckey' && !sbConfig.syncKey) {
-        showToast('Vui lòng nhập hoặc tạo Mã đồng bộ cá nhân (Sync Key).', 'warning');
-        return;
-      }
-      if (sbConfig.mode === 'auth') {
-        const { data } = await sbClient.auth.getUser();
-        sbUser = data?.user || null;
-        renderSbAuthUI();
-        if (!sbUser) {
-          showToast('Hãy đăng nhập bằng Email & Mật khẩu ở Tab Tài khoản Email.', 'warning');
-          return;
-        }
-      }
-      await connectAndInitialSync();
-    }
-
+    // ==================== INIT & CLOUD SYNC (PER USER_ID) ====================
     async function initSupabase() {
-      if (!sbConfig.url || !sbConfig.anonKey || !window.supabase) {
-        updateSyncStatusUI('disconnected');
+      if (!window.supabase || !window.supabase.createClient) {
+        showAuthGateCard();
+        showAuthMessage('Không tải được thư viện Supabase từ CDN. Vui lòng kiểm tra mạng.', 'error');
         return;
       }
       try {
         sbClient = window.supabase.createClient(sbConfig.url, sbConfig.anonKey);
-        if (sbConfig.mode === 'auth') {
-          const { data } = await sbClient.auth.getUser();
-          sbUser = data?.user || null;
-          renderSbAuthUI();
+        const { data, error } = await sbClient.auth.getSession();
+        if (error) {
+          showAuthGateCard();
+          return;
         }
-        if (isSupabaseReady()) {
-          await connectAndInitialSync(true);
+        if (data?.session?.user) {
+          await enterAppForUser(data.session.user);
         } else {
-          updateSyncStatusUI('disconnected');
+          showAuthGateCard();
         }
+
+        // Listen for session expiration / sign-out from another tab
+        sbClient.auth.onAuthStateChange((event) => {
+          if (event === 'SIGNED_OUT' && sbUser) {
+            exitAppToAuthGate();
+          }
+        });
       } catch (e) {
-        updateSyncStatusUI('error', translateSupabaseError(e));
+        showAuthGateCard();
+        showAuthMessage(translateSupabaseError(e), 'error');
       }
     }
 
@@ -2891,68 +3218,57 @@ alter publication supabase_realtime add table public.planner_user_data;</pre>
       updateSyncStatusUI('syncing');
       try {
         const remote = await fetchCloudRow();
+        setTableMissingFlag(false);
         if (remote && remote.payload) {
           sbLastRemoteUpdatedAt = remote.updated_at || '';
-          if (isLocalWorkspaceEmpty()) {
-            applyCloudPayload(remote.payload);
-            if (!silent) showToast('Đã tải dữ liệu từ Supabase về máy!');
-          } else if (!silent) {
-            showConfirm(
-              'Phát hiện dữ liệu trên Cloud',
-              'Trên Supabase đã có dữ liệu sao lưu. Bạn muốn tải dữ liệu từ Cloud về (ghi đè máy này) không? Nếu bấm Hủy, máy sẽ giữ dữ liệu hiện tại (bạn có thể bấm Đẩy lên Cloud sau).',
-              () => {
-                applyCloudPayload(remote.payload);
-                showToast('Đã đồng bộ dữ liệu từ Cloud về máy!');
-              }
-            );
+          const remoteMs = Date.parse(remote.updated_at || '') || Number(remote.payload._meta?.updatedAtMs) || 0;
+          const localMs = Number(appState.updatedAt) || 0;
+
+          if (isLocalWorkspaceEmpty() || remoteMs >= localMs) {
+            applyCloudPayload(remote.payload, remoteMs);
+            if (!silent) showToast('Đã đồng bộ dữ liệu riêng của bạn từ Cloud!');
           } else {
-            // Silent auto-connect on page load: pull latest cloud data
-            applyCloudPayload(remote.payload);
+            // Local offline edits are newer than Cloud
+            await pushToCloud(false);
+            if (!silent) showToast('Đã cập nhật thay đổi mới nhất lên Cloud!');
           }
         } else {
-          // Cloud is empty -> push local state up
+          // Brand new account on Cloud -> initialize row
           await pushToCloud(false);
-          if (!silent) showToast('Đã kết nối Supabase và đẩy dữ liệu lên Cloud!');
+          if (!silent) showToast('Đã khởi tạo không gian đồng bộ riêng trên Cloud!');
         }
         sbLastSyncTime = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
         updateSyncStatusUI('synced');
         subscribeRealtime();
       } catch (err) {
+        setTableMissingFlag(isTableMissingError(err));
         const msg = translateSupabaseError(err);
-        updateSyncStatusUI('error', msg);
+        updateSyncStatusUI('error', sbTableMissing ? 'Cần chạy SQL tạo bảng' : msg);
         if (!silent) showToast(msg, 'error');
       }
     }
 
     async function fetchCloudRow() {
-      if (sbConfig.mode === 'synckey') {
-        const { data, error } = await sbClient
-          .from('planner_sync')
-          .select('payload, updated_at')
-          .eq('sync_key', sbConfig.syncKey)
-          .maybeSingle();
-        if (error) throw error;
-        return data;
-      } else {
-        const { data, error } = await sbClient
-          .from('planner_user_data')
-          .select('payload, updated_at')
-          .eq('user_id', sbUser.id)
-          .maybeSingle();
-        if (error) throw error;
-        return data;
-      }
+      const { data, error } = await sbClient
+        .from('planner_user_data')
+        .select('payload, updated_at')
+        .eq('user_id', sbUser.id)
+        .maybeSingle();
+      if (error) throw error;
+      return data;
     }
 
-    function applyCloudPayload(payload) {
+    function applyCloudPayload(payload, remoteMs = Date.now()) {
       if (!payload || typeof payload !== 'object') return;
+      const defaultName = getDefaultNameFromUser(sbUser);
       appState = {
-        profileName: payload.profileName || appState.profileName || 'Trần Cường',
+        profileName: payload.profileName || appState.profileName || defaultName,
         theme: payload.theme || appState.theme || 'dark',
         categories: Array.isArray(payload.categories) ? payload.categories : [],
         schedules: Array.isArray(payload.schedules) ? payload.schedules : [],
         tasks: Array.isArray(payload.tasks) ? payload.tasks : [],
         notes: typeof payload.notes === 'string' ? payload.notes : '',
+        updatedAt: remoteMs || Date.now(),
       };
       saveState(appState, true); // skipCloudPush = true to avoid loop
       applyTheme();
@@ -2969,69 +3285,70 @@ alter publication supabase_realtime add table public.planner_user_data;</pre>
 
     async function pushToCloud(showSuccessToast = false) {
       if (!isSupabaseReady()) {
-        if (showSuccessToast) showToast('Chưa kết nối Supabase!', 'warning');
+        if (showSuccessToast) showToast('Bạn chưa đăng nhập tài khoản!', 'warning');
         return;
       }
       updateSyncStatusUI('syncing');
       try {
-        const nowIso = new Date().toISOString();
+        const nowMs = Date.now();
+        const nowIso = new Date(nowMs).toISOString();
         const wrappedPayload = {
           ...appState,
-          _meta: { clientId: CLIENT_ID, updatedAt: nowIso },
+          updatedAt: nowMs,
+          _meta: { clientId: CLIENT_ID, updatedAt: nowIso, updatedAtMs: nowMs },
         };
-        if (sbConfig.mode === 'synckey') {
-          const { error } = await sbClient
-            .from('planner_sync')
-            .upsert({ sync_key: sbConfig.syncKey, payload: wrappedPayload, updated_at: nowIso }, { onConflict: 'sync_key' });
-          if (error) throw error;
-        } else {
-          const { error } = await sbClient
-            .from('planner_user_data')
-            .upsert({ user_id: sbUser.id, payload: wrappedPayload, updated_at: nowIso }, { onConflict: 'user_id' });
-          if (error) throw error;
-        }
+        const { error } = await sbClient
+          .from('planner_user_data')
+          .upsert({ user_id: sbUser.id, payload: wrappedPayload, updated_at: nowIso }, { onConflict: 'user_id' });
+        if (error) throw error;
+
+        setTableMissingFlag(false);
         sbLastRemoteUpdatedAt = nowIso;
         sbLastSyncTime = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
         updateSyncStatusUI('synced');
-        if (showSuccessToast) showToast('Đã đẩy dữ liệu lên Supabase thành công!');
+        if (showSuccessToast) showToast('Đã đẩy dữ liệu riêng của bạn lên Cloud!');
       } catch (err) {
+        setTableMissingFlag(isTableMissingError(err));
         const msg = translateSupabaseError(err);
-        updateSyncStatusUI('error', msg);
+        updateSyncStatusUI('error', sbTableMissing ? 'Cần chạy SQL tạo bảng' : msg);
         if (showSuccessToast) showToast(msg, 'error');
       }
     }
 
     async function pullFromCloud(showSuccessToast = false) {
       if (!isSupabaseReady()) {
-        if (showSuccessToast) showToast('Chưa kết nối Supabase!', 'warning');
+        if (showSuccessToast) showToast('Bạn chưa đăng nhập tài khoản!', 'warning');
         return;
       }
       updateSyncStatusUI('syncing');
       try {
         const remote = await fetchCloudRow();
+        setTableMissingFlag(false);
         if (!remote || !remote.payload) {
           updateSyncStatusUI('synced');
-          if (showSuccessToast) showToast('Trên Cloud chưa có dữ liệu nào.', 'info');
+          if (showSuccessToast) showToast('Trên Cloud chưa có dữ liệu nào cho tài khoản này.', 'info');
           return;
         }
         sbLastRemoteUpdatedAt = remote.updated_at || '';
-        applyCloudPayload(remote.payload);
+        const remoteMs = Date.parse(remote.updated_at || '') || Date.now();
+        applyCloudPayload(remote.payload, remoteMs);
         sbLastSyncTime = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
         updateSyncStatusUI('synced');
-        if (showSuccessToast) showToast('Đã kéo dữ liệu mới nhất từ Supabase!');
+        if (showSuccessToast) showToast('Đã kéo dữ liệu mới nhất từ Cloud!');
       } catch (err) {
+        setTableMissingFlag(isTableMissingError(err));
         const msg = translateSupabaseError(err);
-        updateSyncStatusUI('error', msg);
+        updateSyncStatusUI('error', sbTableMissing ? 'Cần chạy SQL tạo bảng' : msg);
         if (showSuccessToast) showToast(msg, 'error');
       }
     }
 
     async function manualSyncNow() {
       if (!isSupabaseReady()) {
-        openSupabaseModal();
+        showAuthGateCard();
         return;
       }
-      await pullFromCloud(true);
+      await connectAndInitialSync(false);
     }
 
     function canUseWebSocket() {
@@ -3065,7 +3382,8 @@ alter publication supabase_realtime add table public.planner_user_data;</pre>
         if (remoteUpdatedAt && remoteUpdatedAt !== sbLastRemoteUpdatedAt) {
           sbLastRemoteUpdatedAt = remoteUpdatedAt;
           if (remoteClientId && remoteClientId === CLIENT_ID) return;
-          applyCloudPayload(remote.payload);
+          const remoteMs = Date.parse(remoteUpdatedAt) || Date.now();
+          applyCloudPayload(remote.payload, remoteMs);
           sbLastSyncTime = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
           updateSyncStatusUI('synced');
           showToast('Đã tự động cập nhật dữ liệu từ thiết bị khác!', 'info');
@@ -3099,25 +3417,21 @@ alter publication supabase_realtime add table public.planner_user_data;</pre>
         return;
       }
 
-      const table = sbConfig.mode === 'synckey' ? 'planner_sync' : 'planner_user_data';
-      const filterCol = sbConfig.mode === 'synckey' ? 'sync_key' : 'user_id';
-      const filterVal = sbConfig.mode === 'synckey' ? sbConfig.syncKey : sbUser.id;
-
       try {
         sbChannel = sbClient
-          .channel(`realtime_${table}_${filterVal}`)
+          .channel(`realtime_planner_user_${sbUser.id}`)
           .on('postgres_changes', {
             event: '*',
             schema: 'public',
-            table,
-            filter: `${filterCol}=eq.${filterVal}`,
+            table: 'planner_user_data',
+            filter: `user_id=eq.${sbUser.id}`,
           }, (change) => {
             const newRow = change.new;
             if (!newRow || !newRow.payload) return;
             sbLastRemoteUpdatedAt = newRow.updated_at || sbLastRemoteUpdatedAt;
-            // Ignore updates triggered by this exact browser tab
             if (newRow.payload._meta && newRow.payload._meta.clientId === CLIENT_ID) return;
-            applyCloudPayload(newRow.payload);
+            const remoteMs = Date.parse(newRow.updated_at || '') || Date.now();
+            applyCloudPayload(newRow.payload, remoteMs);
             sbLastSyncTime = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
             updateSyncStatusUI('synced');
             showToast('Đã tự động cập nhật dữ liệu từ thiết bị khác!', 'info');
@@ -3132,18 +3446,6 @@ alter publication supabase_realtime add table public.planner_user_data;</pre>
         sbChannel = null;
         startCloudPolling();
       }
-    }
-
-    function disconnectSupabase() {
-      unsubscribeRealtime();
-      sbClient = null;
-      sbUser = null;
-      sbLastRemoteUpdatedAt = '';
-      sbConfig = { url: '', anonKey: '', mode: 'synckey', syncKey: '', autoSync: true };
-      saveSupabaseConfig();
-      updateSyncStatusUI('disconnected');
-      closeModal('supabaseModal');
-      showToast('Đã ngắt kết nối Supabase. Dữ liệu vẫn được lưu trên máy.', 'info');
     }
 
     // =========================================================================
@@ -3163,7 +3465,6 @@ alter publication supabase_realtime add table public.planner_user_data;</pre>
     window.addEventListener('DOMContentLoaded', () => {
       document.getElementById('catName').addEventListener('input', () => syncCustomColorInput(selectedCatColor));
       applyTheme();
-      switchView('dashboard');
       updateLiveClock();
       setInterval(updateLiveClock, 1000);
       initSupabase();
