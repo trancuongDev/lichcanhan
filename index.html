@@ -2,7 +2,8 @@
 <html lang="vi" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#070b14" />
   <title>Lịch Học & Công Việc</title>
 
   <!-- Google Fonts: Inter & JetBrains Mono -->
@@ -87,6 +88,215 @@
     .kanban-drop-active {
       border-color: #3b82f6 !important;
       background-color: rgba(59, 130, 246, 0.08) !important;
+    }
+
+
+    /* ===================== MOBILE USABILITY LAYER ===================== */
+    html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+    button, a, select, label, [onclick] { touch-action: manipulation; }
+
+    /* Khóa cuộn nền khi đang mở hộp thoại */
+    body:has(div.fixed.inset-0[id$="Modal"]:not(.hidden)) { overflow: hidden; }
+
+    /* Màn hình chạm: luôn hiện nút sửa/xóa (trước đây chỉ hiện khi rê chuột) */
+    @media (hover: none) {
+      [class*="group-hover:opacity-100"] { opacity: 1 !important; }
+    }
+
+    /* Menu "Thêm" ở header mobile */
+    #mobileMenuPanel { animation: menuPop 0.14s ease-out; transform-origin: top right; }
+    @keyframes menuPop { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: scale(1); } }
+
+    @media (max-width: 767px) {
+      body, #appShell, #authGateScreen { min-height: 100vh; min-height: 100dvh; }
+
+      /* Ô nhập: 16px để iOS không tự phóng to khi bấm vào */
+      input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]),
+      select, textarea {
+        font-size: 16px !important;
+        min-height: 46px;
+      }
+      textarea { min-height: 88px; }
+      input[type="checkbox"], input[type="radio"] { width: 22px; height: 22px; }
+
+      /* Nút bấm đủ lớn (>= 40px) */
+      main button, div[id$="Modal"] button { min-height: 40px; }
+      main button:has(> svg:only-child), div[id$="Modal"] button:has(> svg:only-child),
+      main button:has(> i:only-child), div[id$="Modal"] button:has(> i:only-child) {
+        min-width: 40px; display: inline-flex; align-items: center; justify-content: center;
+      }
+      main button:has(> svg:only-child) svg, div[id$="Modal"] button:has(> svg:only-child) svg { width: 18px; height: 18px; }
+
+      /* Chữ quá nhỏ -> dễ đọc hơn */
+      .text-\[9px\] { font-size: 10.5px !important; }
+      .text-\[10px\] { font-size: 11.5px !important; }
+      .text-\[11px\] { font-size: 12px !important; }
+
+      /* Header dính trên cùng, chừa tai thỏ */
+      header.md\:hidden { padding-top: calc(0.75rem + env(safe-area-inset-top)); }
+
+      /* Thanh điều hướng dưới: to hơn, chừa thanh vuốt Home */
+      nav.fixed.bottom-0 {
+        padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+        gap: 2px;
+      }
+      nav.fixed.bottom-0 .nav-mobile-btn { min-height: 56px; font-size: 11px !important; }
+      nav.fixed.bottom-0 .nav-mobile-btn svg { width: 24px; height: 24px; margin-bottom: 2px; }
+      #appShell > div.flex-1 { padding-bottom: calc(6.5rem + env(safe-area-inset-bottom)) !important; }
+
+      /* Thông báo nằm giữa, trên thanh điều hướng */
+      #toastContainer {
+        left: 12px !important; right: 12px !important; max-width: none !important; width: auto !important;
+        bottom: calc(6rem + env(safe-area-inset-bottom)) !important;
+      }
+      #toastContainer > div { font-size: 13px; }
+
+      /* Nút thêm nổi */
+      #mobileFab {
+        right: 16px;
+        bottom: calc(5.75rem + env(safe-area-inset-bottom));
+      }
+
+      /* Hộp thoại -> bảng trượt từ dưới lên */
+      div.fixed.inset-0[id$="Modal"] {
+        align-items: flex-end !important;
+        padding: 0 !important;
+      }
+      div.fixed.inset-0[id$="Modal"] > div {
+        width: 100% !important;
+        max-width: none !important;
+        max-height: 92vh; max-height: 92dvh;
+        overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior: contain;
+        border-radius: 1.5rem 1.5rem 0 0 !important;
+        border-bottom: 0 !important;
+        animation: sheetUp 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+        padding-bottom: env(safe-area-inset-bottom);
+      }
+      @keyframes sheetUp { from { transform: translateY(40px); opacity: 0.4; } to { transform: translateY(0); opacity: 1; } }
+      /* Tiêu đề hộp thoại dính trên cùng khi cuộn */
+      div.fixed.inset-0[id$="Modal"] > div > div:first-child {
+        position: sticky; top: 0; z-index: 5;
+        background: inherit;
+      }
+      /* Thanh kéo nhỏ phía trên */
+      div.fixed.inset-0[id$="Modal"] > div::before {
+        content: ""; display: block; width: 40px; height: 4px; border-radius: 9999px;
+        background: rgba(148, 163, 184, 0.45); margin: 8px auto 0;
+      }
+      /* Biểu mẫu bên trong không tự cuộn riêng nữa (cuộn cả bảng) */
+      div.fixed.inset-0[id$="Modal"] form,
+      div.fixed.inset-0[id$="Modal"] [class*="max-h-["] {
+        max-height: none !important;
+        overflow: visible !important;
+      }
+      /* Nút Lưu / Hủy cuối biểu mẫu xếp chồng, to, dễ bấm */
+      div.fixed.inset-0[id$="Modal"] form button[type="submit"] { min-height: 48px; font-size: 15px !important; }
+      div.fixed.inset-0[id$="Modal"] form > div:last-child:has(button[type="submit"]) { gap: 10px; }
+      div.fixed.inset-0[id$="Modal"] form > div:last-child:has(button[type="submit"]) > div.ml-auto { width: 100%; margin-left: 0; }
+      div.fixed.inset-0[id$="Modal"] form > div:last-child:has(button[type="submit"]) > div.ml-auto > button { flex: 1; min-height: 48px; font-size: 15px !important; }
+
+      /* Không để nội dung tràn ngang cả trang */
+      main { overflow-x: clip; }
+      main .overflow-x-auto { -webkit-overflow-scrolling: touch; scroll-snap-type: x proximity; }
+
+      /* Thanh lọc phân loại: vuốt ngang thay vì xuống dòng nhiều tầng */
+      #timetableCategoryFilters, #taskSmartFilters {
+        flex-wrap: nowrap !important; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px;
+      }
+      #timetableCategoryFilters::-webkit-scrollbar, #taskSmartFilters::-webkit-scrollbar { display: none; }
+      #timetableCategoryFilters > *, #taskSmartFilters > * { flex-shrink: 0; white-space: nowrap; }
+
+      /* Chọn ngày trong tuần: dính dưới header, luôn thấy khi cuộn */
+      #mobileDaySelector { position: sticky; top: calc(3.75rem + env(safe-area-inset-top)); z-index: 20; backdrop-filter: blur(12px); }
+      #mobileDaySelector > button { min-height: 58px; }
+
+      /* Kanban: thẻ rộng hết cỡ, chạm được */
+      #tasksKanbanContainer { grid-template-columns: 1fr; }
+    }
+
+
+    /* ===================== TÀI CHÍNH (MOBILE) ===================== */
+    @media (max-width: 767px) {
+      /* Đầu trang: hàng tháng, rồi 2 nút to bằng nhau */
+      #finHeaderActions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
+      #finMonthPill { grid-column: 1 / -1; display: flex; justify-content: space-between; padding: 4px; }
+      #finMonthPill button { min-height: 44px; }
+      #finMonthPill #financeMonthLabel { flex: 1; font-size: 15px !important; }
+      #finHeaderActions > button { justify-content: center; min-height: 46px; }
+
+      /* Tab con dính dưới header khi cuộn, nhãn xếp dọc cho gọn */
+      #finSubTabs { position: sticky; top: calc(3.75rem + env(safe-area-inset-top)); z-index: 20; }
+      #finSubTabs > button { flex-direction: column !important; gap: 2px !important; padding: 8px 4px !important; min-height: 56px; font-size: 12px !important; }
+
+      /* Thẻ số liệu: thẻ đầu và cuối rộng hết hàng, số tiền không bị cắt chữ */
+      .fin-kpis { gap: 10px; }
+      .fin-kpis > div { padding: 12px 14px !important; }
+      .fin-kpis > div:first-child, .fin-kpis > div:last-child { grid-column: span 2; }
+      .fin-kpis > div:not(:first-child):not(:last-child) > div:first-child > div { display: none; }
+      .fin-kpis > div [class*="text-xl"] {
+        font-size: 1.15rem !important; line-height: 1.3;
+        white-space: normal !important; overflow: visible !important; text-overflow: clip !important;
+        word-break: break-word;
+      }
+      .fin-kpis > div:first-child [class*="text-xl"], .fin-kpis > div:last-child [class*="text-xl"] { font-size: 1.6rem !important; }
+
+      /* Form ghi nhanh: xếp dọc, ô số tiền to */
+      #quickFinForm { padding: 12px !important; gap: 10px !important; }
+      #quickFinForm > div:first-child { display: grid; grid-template-columns: 1fr 1fr; align-self: stretch !important; }
+      #quickFinForm > div:first-child button { min-height: 44px; font-size: 14px !important; }
+      #quickFinForm > div:last-child { gap: 10px !important; }
+      #quickFinForm #quickFinAmount { font-size: 22px !important; min-height: 48px; }
+      #quickFinForm button[type="submit"] { min-height: 50px; width: 100%; justify-content: center; font-size: 15px !important; }
+
+      /* Bộ lọc & nút trong 3 tab: nhóm nút hiện rõ, bộ lọc vuốt ngang */
+      #finTypeFilterPills, #finStudentFilterPills, #finJobFilterPills {
+        overflow-x: auto; scrollbar-width: none; flex-wrap: nowrap;
+      }
+      #finTypeFilterPills::-webkit-scrollbar, #finStudentFilterPills::-webkit-scrollbar, #finJobFilterPills::-webkit-scrollbar { display: none; }
+      #finTypeFilterPills > button, #finStudentFilterPills > button, #finJobFilterPills > button {
+        flex: 1 0 auto; white-space: nowrap; min-height: 40px; padding-left: 14px; padding-right: 14px;
+      }
+      #financeTab-students button[onclick="openStudentModal()"],
+      #financeTab-jobs button[onclick="openJobRevenueModal()"] { width: 100%; min-height: 48px; justify-content: center; }
+      #financeTab-jobs button[onclick="copyJobsFromPrevMonth()"] { flex: 1; justify-content: center; min-height: 44px; }
+      #financeTab-jobs button[onclick="copyJobsFromPrevMonth()"] + button { flex: 1; }
+
+      /* Danh sách thẻ học sinh / công việc: bớt padding, nút hành động dễ bấm */
+      #finStudentsList > div, #finJobsList > div { padding: 14px !important; }
+      #finStudentsList button, #finJobsList button { min-height: 40px; }
+      #finStudentsList .grid > div, #finJobsList .grid > div { min-width: 0; }
+
+      /* Khoảng cách các khối gọn lại */
+      #view-finance { row-gap: 0; }
+      #view-finance.space-y-5 > * + * { margin-top: 14px; }
+    }
+
+
+    @media (max-width: 767px) {
+      /* Thẻ học sinh / công việc: hàng điều khiển 2 tầng, nút thu tiền to */
+      #finStudentsList .md\:justify-end, #finJobsList .md\:justify-end { justify-content: space-between; row-gap: 12px; }
+      #finStudentsList .md\:justify-end > div:last-child, #finJobsList .md\:justify-end > div:last-child { width: 100%; gap: 8px; }
+      #finStudentsList [class*="whitespace-nowrap"][class*="px-3"], #finJobsList [class*="whitespace-nowrap"][class*="px-3"] {
+        flex: 1 1 auto; justify-content: center; min-height: 46px; font-size: 13px !important;
+      }
+      #finStudentsList button:has(> svg:only-child), #finJobsList button:has(> svg:only-child) { min-width: 44px; min-height: 44px; }
+      #finStudentsList .rounded-xl > button:has(> svg:only-child) { min-height: 40px; }
+
+      /* Ngoại lệ: nhãn nhỏ (chip) và nút xóa trong chip không phình to */
+      #finStudentsList span > button:has(> svg:only-child), #finJobsList span > button:has(> svg:only-child) {
+        min-width: 28px; min-height: 28px; padding: 4px;
+      }
+      #finStudentsList button[class*="rounded-full"], #finJobsList button[class*="rounded-full"] { min-height: 32px; padding-left: 10px; padding-right: 10px; }
+    }
+
+
+    @media (max-width: 767px) {
+      #timetableWeekNav { width: 100%; justify-content: space-between; padding: 4px; }
+      #timetableWeekNav button { min-height: 44px; }
+      #timetableWeekNav #timetableWeekLabel { flex: 1; font-size: 14px !important; min-width: 0; }
+      #timetableSkippedBox button { min-height: 40px; }
     }
 
     /* Tabular numbers for clocks and metrics */
@@ -195,7 +405,7 @@
         </form>
 
         <!-- One-time SQL Setup Helper on Auth Screen -->
-        <details id="authSqlDetails" class="rounded-2xl border border-slate-200/80 dark:border-white/[0.07] bg-slate-50/80 dark:bg-white/[0.02] overflow-hidden">
+        <details id="authSqlDetails" class="hidden rounded-2xl border border-slate-200/80 dark:border-white/[0.07] bg-slate-50/80 dark:bg-white/[0.02] overflow-hidden">
           <summary class="px-3.5 py-2.5 text-[11px] font-semibold cursor-pointer select-none flex items-center justify-between text-blue-600 dark:text-blue-400">
             <span>Cài đặt bảng SQL tài khoản (chỉ chạy 1 lần)</span>
             <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
@@ -340,22 +550,33 @@
           </div>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
-          <button onclick="openSupabaseModal()" id="sbStatusBtnMobile" class="flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-white/[0.06] text-slate-600 dark:text-slate-300 text-[11px] font-semibold" title="Tài khoản & Cloud">
-            <span id="sbStatusDotMobile" class="w-2 h-2 rounded-full bg-slate-400 shrink-0"></span>
-            <span id="sbStatusTextMobile" class="hidden xs:inline">Cloud</span>
+          <button onclick="openSupabaseModal()" id="sbStatusBtnMobile" class="flex items-center gap-1.5 px-3 h-10 rounded-xl bg-slate-100 dark:bg-white/[0.06] text-slate-600 dark:text-slate-300 text-xs font-semibold" title="Tài khoản & Cloud">
+            <span id="sbStatusDotMobile" class="w-2.5 h-2.5 rounded-full bg-slate-400 shrink-0"></span>
+            <span id="sbStatusTextMobile">Cloud</span>
           </button>
-          <button onclick="manualSyncNow()" class="p-2 rounded-xl bg-slate-100 dark:bg-white/[0.06] text-slate-600 dark:text-slate-300" title="Đồng bộ ngay">
-            <i id="sbQuickSyncIconMobile" data-lucide="refresh-cw" class="w-4 h-4"></i>
-          </button>
-          <button onclick="openMobileCategoriesModal()" class="p-2 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400" title="Quản lý Phân loại">
-            <i data-lucide="tags" class="w-4 h-4"></i>
-          </button>
-          <button onclick="openDataModal()" class="p-2 rounded-xl bg-slate-100 dark:bg-white/[0.06] text-slate-600 dark:text-slate-300" title="Sao lưu & Tài khoản">
-            <i data-lucide="database" class="w-4 h-4"></i>
-          </button>
-          <button onclick="toggleTheme()" class="p-2 rounded-xl bg-slate-100 dark:bg-white/[0.06] text-slate-600 dark:text-slate-300" title="Đổi giao diện">
-            <i id="themeIconMobile" data-lucide="sun" class="w-4 h-4"></i>
-          </button>
+          <div class="relative">
+            <button onclick="toggleMobileMenu(event)" id="mobileMenuBtn" class="w-10 h-10 flex items-center justify-center rounded-xl bg-slate-100 dark:bg-white/[0.06] text-slate-600 dark:text-slate-300" title="Menu" aria-haspopup="true">
+              <i data-lucide="more-vertical" class="w-5 h-5"></i>
+            </button>
+            <div id="mobileMenuPanel" class="hidden absolute right-0 top-full mt-2 w-64 rounded-2xl bg-white dark:bg-[#141c2f] border border-slate-200 dark:border-white/10 shadow-2xl shadow-slate-900/20 dark:shadow-black/50 p-1.5 z-40">
+              <button onclick="closeMobileMenu(); manualSyncNow()" class="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium text-slate-700 dark:text-slate-200 active:bg-slate-100 dark:active:bg-white/[0.07] text-left">
+                <i id="sbQuickSyncIconMobile" data-lucide="refresh-cw" class="w-4 h-4 text-slate-500 dark:text-slate-400"></i>
+                <span>Đồng bộ ngay</span>
+              </button>
+              <button onclick="closeMobileMenu(); openMobileCategoriesModal()" class="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium text-slate-700 dark:text-slate-200 active:bg-slate-100 dark:active:bg-white/[0.07] text-left">
+                <i data-lucide="tags" class="w-4 h-4 text-blue-500"></i>
+                <span>Quản lý phân loại</span>
+              </button>
+              <button onclick="closeMobileMenu(); openDataModal()" class="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium text-slate-700 dark:text-slate-200 active:bg-slate-100 dark:active:bg-white/[0.07] text-left">
+                <i data-lucide="database" class="w-4 h-4 text-slate-500 dark:text-slate-400"></i>
+                <span>Sao lưu & tài khoản</span>
+              </button>
+              <button onclick="closeMobileMenu(); toggleTheme()" class="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium text-slate-700 dark:text-slate-200 active:bg-slate-100 dark:active:bg-white/[0.07] text-left">
+                <i id="themeIconMobile" data-lucide="sun" class="w-4 h-4 text-amber-500"></i>
+                <span>Đổi giao diện Sáng / Tối</span>
+              </button>
+            </div>
+          </div>
         </div>
       </header>
 
@@ -419,7 +640,7 @@
           <div id="liveUpcomingCard" class="rounded-2xl border p-5 transition-all"></div>
 
           <!-- 4 Bento Summary Metric Cards -->
-          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
+          <div class="fin-kpis grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
             <div class="group bg-white/90 dark:bg-[#0f1626]/80 border border-slate-200/80 dark:border-white/[0.07] hover:border-blue-500/35 rounded-2xl p-4 sm:p-5 transition-all shadow-sm dark:shadow-none">
               <div class="flex items-center justify-between mb-3">
                 <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Lịch hôm nay</span>
@@ -539,6 +760,16 @@
               <p class="text-sm text-slate-500 dark:text-slate-400">Quản lý lịch học, ca làm việc và khung giờ cố định theo phân loại riêng.</p>
             </div>
             <div class="flex flex-wrap items-center gap-2 self-start xl:self-auto">
+              <!-- Chuyển tuần -->
+              <div id="timetableWeekNav" class="inline-flex items-center gap-1 bg-white dark:bg-[#0f1626]/90 border border-slate-200/80 dark:border-white/[0.08] p-1 rounded-xl shadow-sm dark:shadow-none">
+                <button type="button" onclick="changeTimetableWeek(-1)" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-white/[0.07] text-slate-500 dark:text-slate-300 transition-colors" title="Tuần trước">
+                  <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                </button>
+                <button type="button" onclick="resetTimetableWeek()" id="timetableWeekLabel" class="px-2.5 py-1 text-xs font-bold font-mono tabular-nums text-slate-800 dark:text-slate-100 hover:text-blue-600 dark:hover:text-blue-400 transition-colors min-w-[120px]" title="Về tuần này">Tuần này</button>
+                <button type="button" onclick="changeTimetableWeek(1)" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-white/[0.07] text-slate-500 dark:text-slate-300 transition-colors" title="Tuần sau">
+                  <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                </button>
+              </div>
               <!-- Desktop View Mode Switcher: Theo buổi / Lưới giờ -->
               <div class="hidden lg:inline-flex items-center bg-slate-200/70 dark:bg-white/[0.05] border border-slate-200/80 dark:border-white/[0.07] p-1 rounded-xl">
                 <button id="btnTimetableSessions" onclick="setTimetableDesktopMode('sessions')" class="px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all">
@@ -565,6 +796,9 @@
           <div class="bg-white/85 dark:bg-[#0f1626]/75 backdrop-blur-md border border-slate-200/80 dark:border-white/[0.07] rounded-2xl p-2.5 shadow-sm dark:shadow-none">
             <div id="timetableCategoryFilters" class="flex flex-wrap items-center gap-1.5"></div>
           </div>
+
+          <!-- Buổi đã cho nghỉ trong tuần đang xem -->
+          <div id="timetableSkippedBox" class="hidden rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3 space-y-2"></div>
 
           <!-- Mobile Day Selector Strip -->
           <div id="mobileDaySelector" class="grid grid-cols-7 gap-1.5 lg:hidden bg-white/90 dark:bg-[#0f1626]/85 border border-slate-200/80 dark:border-white/[0.07] p-1.5 rounded-2xl"></div>
@@ -751,11 +985,11 @@
           <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
             <div>
               <h2 class="text-xl sm:text-2xl font-bold tracking-tight">Quản lý Tài chính & Doanh thu</h2>
-              <p class="text-sm text-slate-500 dark:text-slate-400">Theo dõi thu chi cá nhân, học phí học sinh và doanh thu công việc theo từng tháng.</p>
+              <p class="hidden sm:block text-sm text-slate-500 dark:text-slate-400">Theo dõi thu chi cá nhân, học phí học sinh và doanh thu công việc theo từng tháng.</p>
             </div>
-            <div class="flex flex-wrap items-center gap-2 self-start xl:self-auto">
+            <div id="finHeaderActions" class="flex flex-wrap items-center gap-2 self-start xl:self-auto">
               <!-- Month Navigation Pill -->
-              <div class="inline-flex items-center gap-1 bg-white dark:bg-[#0f1626]/90 border border-slate-200/80 dark:border-white/[0.08] p-1 rounded-xl shadow-sm dark:shadow-none">
+              <div id="finMonthPill" class="inline-flex items-center gap-1 bg-white dark:bg-[#0f1626]/90 border border-slate-200/80 dark:border-white/[0.08] p-1 rounded-xl shadow-sm dark:shadow-none">
                 <button onclick="changeFinanceMonth(-1)" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-white/[0.07] text-slate-500 dark:text-slate-300 transition-colors" title="Tháng trước">
                   <i data-lucide="chevron-left" class="w-4 h-4"></i>
                 </button>
@@ -778,19 +1012,19 @@
           </div>
 
           <!-- Finance Sub-Navigation Tabs -->
-          <div class="bg-white/85 dark:bg-[#0f1626]/80 backdrop-blur-md border border-slate-200/80 dark:border-white/[0.07] p-1.5 rounded-2xl grid grid-cols-3 gap-1.5 shadow-sm dark:shadow-none">
+          <div id="finSubTabs" class="bg-white/95 dark:bg-[#0f1626]/95 backdrop-blur-md border border-slate-200/80 dark:border-white/[0.07] p-1.5 rounded-2xl grid grid-cols-3 gap-1.5 shadow-sm dark:shadow-none">
             <button id="finSubTabBtn-overview" onclick="switchFinanceSubTab('overview')" class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-semibold transition-all">
               <i data-lucide="wallet" class="w-4 h-4 shrink-0"></i>
-              <span class="truncate">Thu chi cá nhân</span>
+              <span class="truncate"><span class="sm:hidden">Thu chi</span><span class="hidden sm:inline">Thu chi cá nhân</span></span>
             </button>
             <button id="finSubTabBtn-students" onclick="switchFinanceSubTab('students')" class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-semibold transition-all">
               <i data-lucide="graduation-cap" class="w-4 h-4 shrink-0"></i>
-              <span class="truncate">Doanh thu Học sinh</span>
+              <span class="truncate"><span class="sm:hidden">Học sinh</span><span class="hidden sm:inline">Doanh thu Học sinh</span></span>
               <span id="finBadgeStudents" class="hidden sm:inline-flex text-[10px] font-mono tabular-nums px-1.5 py-0.5 rounded-md bg-slate-200/80 dark:bg-white/[0.08]">0</span>
             </button>
             <button id="finSubTabBtn-jobs" onclick="switchFinanceSubTab('jobs')" class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-semibold transition-all">
               <i data-lucide="briefcase" class="w-4 h-4 shrink-0"></i>
-              <span class="truncate">Doanh thu Công việc</span>
+              <span class="truncate"><span class="sm:hidden">Công việc</span><span class="hidden sm:inline">Doanh thu Công việc</span></span>
               <span id="finBadgeJobs" class="hidden sm:inline-flex text-[10px] font-mono tabular-nums px-1.5 py-0.5 rounded-md bg-slate-200/80 dark:bg-white/[0.08]">0</span>
             </button>
           </div>
@@ -798,7 +1032,7 @@
           <!-- SUB-TAB 1: PERSONAL CASHFLOW (THU CHI CÁ NHÂN) -->
           <div id="financeTab-overview" class="space-y-5">
             <!-- 4 Bento Finance Metric Cards -->
-            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
+            <div class="fin-kpis grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
               <div class="bg-white/90 dark:bg-[#0f1626]/80 border border-slate-200/80 dark:border-white/[0.07] rounded-2xl p-4 sm:p-5 shadow-sm dark:shadow-none">
                 <div class="flex items-center justify-between mb-2.5">
                   <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Số dư hiện tại</span>
@@ -850,7 +1084,7 @@
             </div>
 
             <!-- Quick-Add Transaction Bar -->
-            <form onsubmit="handleQuickAddTransaction(event)" class="bg-white/90 dark:bg-[#0f1626]/80 border border-slate-200/80 dark:border-white/[0.07] rounded-2xl p-3 shadow-sm dark:shadow-none flex flex-col lg:flex-row gap-2.5">
+            <form id="quickFinForm" onsubmit="handleQuickAddTransaction(event)" class="bg-white/90 dark:bg-[#0f1626]/80 border border-slate-200/80 dark:border-white/[0.07] rounded-2xl p-3 shadow-sm dark:shadow-none flex flex-col lg:flex-row gap-2.5">
               <div class="inline-flex bg-slate-100 dark:bg-[#070b14] p-1 rounded-xl border border-slate-200/80 dark:border-white/[0.07] shrink-0 self-start lg:self-stretch">
                 <button type="button" id="quickFinBtnExpense" onclick="setQuickFinanceType('expense')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all bg-rose-500 text-white shadow-sm">Chi</button>
                 <button type="button" id="quickFinBtnIncome" onclick="setQuickFinanceType('income')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all text-slate-500 dark:text-slate-400">Thu</button>
@@ -872,7 +1106,7 @@
             <!-- 2-Column Overview Body: Expense Donut Breakdown & Transaction History -->
             <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
               <!-- Expense Breakdown Card -->
-              <div class="xl:col-span-5 bg-white/90 dark:bg-[#0f1626]/80 border border-slate-200/80 dark:border-white/[0.07] rounded-2xl p-5 shadow-sm dark:shadow-none">
+              <div class="order-2 xl:order-1 xl:col-span-5 bg-white/90 dark:bg-[#0f1626]/80 border border-slate-200/80 dark:border-white/[0.07] rounded-2xl p-5 shadow-sm dark:shadow-none">
                 <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-200/70 dark:border-white/[0.06]">
                   <h3 class="text-sm font-bold flex items-center gap-2">
                     <span class="w-7 h-7 rounded-lg bg-rose-500/10 text-rose-500 flex items-center justify-center">
@@ -886,7 +1120,7 @@
               </div>
 
               <!-- Transaction History Card -->
-              <div class="xl:col-span-7 bg-white/90 dark:bg-[#0f1626]/80 border border-slate-200/80 dark:border-white/[0.07] rounded-2xl p-5 shadow-sm dark:shadow-none space-y-4">
+              <div class="order-1 xl:order-2 xl:col-span-7 bg-white/90 dark:bg-[#0f1626]/80 border border-slate-200/80 dark:border-white/[0.07] rounded-2xl p-5 shadow-sm dark:shadow-none space-y-4">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-slate-200/70 dark:border-white/[0.06]">
                   <div class="flex-1 flex items-center gap-2 bg-slate-100/90 dark:bg-[#070b14] border border-slate-200/80 dark:border-white/[0.07] rounded-xl px-3 py-2 focus-within:ring-2 focus-within:ring-blue-500/40">
                     <i data-lucide="search" class="w-4 h-4 text-slate-400 shrink-0"></i>
@@ -903,7 +1137,7 @@
           <!-- SUB-TAB 2: STUDENT TUITION REVENUE (DOANH THU HỌC SINH) -->
           <div id="financeTab-students" class="hidden space-y-5">
             <!-- 4 KPI Cards for Students -->
-            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
+            <div class="fin-kpis grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
               <div class="bg-white/90 dark:bg-[#0f1626]/80 border border-slate-200/80 dark:border-white/[0.07] rounded-2xl p-4 sm:p-5 shadow-sm dark:shadow-none">
                 <div class="flex items-center justify-between mb-2.5">
                   <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Dự kiến tháng này</span>
@@ -982,7 +1216,7 @@
           <!-- SUB-TAB 3: WORK & PROJECT REVENUE (DOANH THU CÔNG VIỆC) -->
           <div id="financeTab-jobs" class="hidden space-y-5">
             <!-- 4 KPI Cards for Work Revenue -->
-            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
+            <div class="fin-kpis grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
               <div class="bg-white/90 dark:bg-[#0f1626]/80 border border-slate-200/80 dark:border-white/[0.07] rounded-2xl p-4 sm:p-5 shadow-sm dark:shadow-none">
                 <div class="flex items-center justify-between mb-2.5">
                   <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Doanh thu công việc</span>
@@ -1090,6 +1324,11 @@
         <span>Tập trung</span>
       </button>
     </nav>
+
+    <!-- Nút thêm nhanh (chỉ hiện trên điện thoại, theo từng màn hình) -->
+    <button id="mobileFab" onclick="mobileFabAction()" class="hidden md:!hidden fixed z-[25] w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white shadow-xl shadow-blue-600/35 items-center justify-center active:scale-95 transition-transform" aria-label="Thêm mới">
+      <i data-lucide="plus" class="w-7 h-7"></i>
+    </button>
   </div>
 
   <!-- ==================== MODALS ==================== -->
@@ -1176,8 +1415,22 @@
           <input type="text" id="schedTitle" required placeholder="VD: Học tiếng Anh, Họp nhóm, Tự học lập trình..." class="w-full bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/50" />
         </div>
 
-        <!-- Multi-day Batch Selector -->
+        <!-- Kiểu lịch: lặp hàng tuần / một lần -->
         <div>
+          <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1.5">Kiểu lịch</label>
+          <div class="grid grid-cols-2 gap-1.5 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
+            <button type="button" id="schedModeWeekly" onclick="setScheduleRepeatMode('weekly')" class="py-2 rounded-lg text-xs font-semibold transition-all">Lặp hàng tuần</button>
+            <button type="button" id="schedModeOnce" onclick="setScheduleRepeatMode('once')" class="py-2 rounded-lg text-xs font-semibold transition-all">Chỉ một lần</button>
+          </div>
+        </div>
+
+        <div id="schedOnceBox" class="hidden">
+          <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Ngày diễn ra *</label>
+          <input type="date" id="schedOnceDate" onchange="checkScheduleConflict()" class="w-full font-mono bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 text-sm focus:outline-none" />
+        </div>
+
+        <!-- Multi-day Batch Selector -->
+        <div id="schedDaysWrap">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
             <label class="block text-xs font-medium text-slate-500 dark:text-slate-400">Thứ trong tuần *</label>
             <div id="schedDayPresets" class="flex flex-wrap items-center gap-1">
@@ -1189,6 +1442,17 @@
           </div>
           <div id="schedDaysPicker" class="grid grid-cols-7 gap-1.5"></div>
           <p id="schedDaysHint" class="text-[11px] text-slate-400 mt-1.5"></p>
+          <div class="grid grid-cols-2 gap-3 mt-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Áp dụng từ ngày</label>
+              <input type="date" id="schedRangeStart" onchange="checkScheduleConflict()" class="w-full font-mono bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 text-sm focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Đến hết ngày</label>
+              <input type="date" id="schedRangeEnd" onchange="checkScheduleConflict()" class="w-full font-mono bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 text-sm focus:outline-none" />
+            </div>
+          </div>
+          <p class="text-[11px] text-slate-400 mt-1.5">Để trống nếu lặp mãi (ví dụ lịch học kỳ thì đặt ngày bắt đầu và kết thúc).</p>
         </div>
 
         <div>
@@ -2720,8 +2984,44 @@ grant execute on function public.planner_save_data(uuid, text, jsonb, text) to a
       showToast('Đã cập nhật tên hiển thị!');
     }
 
+
+    // ---- Mobile: menu "Thêm" ở header ----
+    function toggleMobileMenu(ev) {
+      if (ev) ev.stopPropagation();
+      const panel = document.getElementById('mobileMenuPanel');
+      if (!panel) return;
+      panel.classList.toggle('hidden');
+      if (!panel.classList.contains('hidden')) lucide.createIcons();
+    }
+    function closeMobileMenu() {
+      const panel = document.getElementById('mobileMenuPanel');
+      if (panel) panel.classList.add('hidden');
+    }
+    document.addEventListener('click', (e) => {
+      const panel = document.getElementById('mobileMenuPanel');
+      if (panel && !panel.classList.contains('hidden') && !panel.contains(e.target)) closeMobileMenu();
+    });
+
+    // ---- Mobile: nút thêm nhanh theo màn hình ----
+    function updateMobileFab() {
+      const fab = document.getElementById('mobileFab');
+      if (!fab) return;
+      const show = ['timetable', 'tasks', 'finance'].includes(currentView);
+      fab.classList.toggle('hidden', !show);
+      fab.classList.toggle('flex', show);
+      const labels = { timetable: 'Thêm lịch mới', tasks: 'Thêm công việc', finance: 'Ghi thu / chi' };
+      fab.setAttribute('aria-label', labels[currentView] || 'Thêm mới');
+    }
+    function mobileFabAction() {
+      if (currentView === 'timetable') openScheduleModal(null, typeof selectedMobileDay !== 'undefined' ? selectedMobileDay : null);
+      else if (currentView === 'tasks') openTaskModal();
+      else if (currentView === 'finance') openFinanceModal(null, 'expense');
+    }
+
     function switchView(viewName) {
       currentView = viewName;
+      closeMobileMenu();
+      window.scrollTo(0, 0);
       ['dashboard', 'timetable', 'tasks', 'finance', 'focus'].forEach(v => {
         document.getElementById(`view-${v}`).classList.toggle('hidden', v !== viewName);
       });
@@ -2742,6 +3042,7 @@ grant execute on function public.planner_save_data(uuid, text, jsonb, text) to a
         }`;
       });
 
+      updateMobileFab();
       renderAll();
     }
 
@@ -2787,7 +3088,7 @@ grant execute on function public.planner_save_data(uuid, text, jsonb, text) to a
       const nowMins = now.getHours() * 60 + now.getMinutes();
 
       const todayItems = appState.schedules
-        .filter(s => Number(s.day) === todayDay)
+        .filter(s => Number(s.day) === todayDay && isScheduleActiveOn(s, now))
         .sort((a, b) => timeToMinutes(a.start) - timeToMinutes(b.start));
 
       const currentItem = todayItems.find(s => nowMins >= timeToMinutes(s.start) && nowMins < timeToMinutes(s.end));
@@ -2874,7 +3175,7 @@ grant execute on function public.planner_save_data(uuid, text, jsonb, text) to a
     function renderDashboard() {
       const todayDay = new Date().getDay();
       const todaySchedules = appState.schedules
-        .filter(s => Number(s.day) === todayDay)
+        .filter(s => Number(s.day) === todayDay && isScheduleActiveOn(s, new Date()))
         .sort((a, b) => timeToMinutes(a.start) - timeToMinutes(b.start));
 
       const totalTasks = appState.tasks.length;
@@ -3024,12 +3325,91 @@ grant execute on function public.planner_save_data(uuid, text, jsonb, text) to a
       renderTimetableView();
     }
 
-    // Compute calendar Date objects for Monday..Sunday of the current week
-    function getCurrentWeekDatesMap() {
+
+    // ---- Lịch: một lần / khoảng ngày / nghỉ một buổi ----
+    let timetableWeekOffset = 0;
+    let schedRepeatMode = 'weekly';
+
+    function toDateKey(dt) {
+      return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+    }
+    function parseDateKey(key) {
+      const [y, m, d] = String(key).split('-').map(Number);
+      return new Date(y, (m || 1) - 1, d || 1);
+    }
+    // Lịch có diễn ra vào ngày dt không?
+    function isScheduleActiveOn(item, dt) {
+      if (!item || !dt) return false;
+      const key = toDateKey(dt);
+      if (item.date) return item.date === key;
+      if (item.startDate && key < item.startDate) return false;
+      if (item.endDate && key > item.endDate) return false;
+      if (Array.isArray(item.skipDates) && item.skipDates.includes(key)) return false;
+      return true;
+    }
+    // Hai lịch (cùng thứ) có thể rơi vào cùng một ngày không?
+    function schedulesMayOverlap(a, b) {
+      if (a.date && b.date) return a.date === b.date;
+      if (a.date || b.date) {
+        const one = a.date ? a : b;
+        const rec = a.date ? b : a;
+        if (rec.startDate && one.date < rec.startDate) return false;
+        if (rec.endDate && one.date > rec.endDate) return false;
+        if (Array.isArray(rec.skipDates) && rec.skipDates.includes(one.date)) return false;
+        return true;
+      }
+      return (a.startDate || '0000-00-00') <= (b.endDate || '9999-12-31') && (b.startDate || '0000-00-00') <= (a.endDate || '9999-12-31');
+    }
+    function changeTimetableWeek(delta) {
+      timetableWeekOffset += delta;
+      renderTimetableView();
+    }
+    function resetTimetableWeek() {
+      timetableWeekOffset = 0;
+      renderTimetableView();
+    }
+    function skipScheduleOnce(id) {
+      const item = appState.schedules.find(s => s.id === id);
+      if (!item) return;
+      const dt = getCurrentWeekDatesMap()[Number(item.day)];
+      if (!dt) return;
+      const key = toDateKey(dt);
+      showConfirm('Cho nghỉ buổi này?', `"${item.title}" ngày ${formatShortDate(dt)} sẽ được bỏ qua. Các tuần khác vẫn giữ nguyên, bạn có thể khôi phục lại ở khung "Buổi đã cho nghỉ".`, () => {
+        item.skipDates = Array.from(new Set([...(item.skipDates || []), key]));
+        saveState();
+        renderAll();
+        showToast(`Đã cho nghỉ ngày ${formatShortDate(dt)}.`, 'info');
+      });
+    }
+    function restoreScheduleOnce(id, key) {
+      const item = appState.schedules.find(s => s.id === id);
+      if (!item) return;
+      item.skipDates = (item.skipDates || []).filter(k => k !== key);
+      if (item.skipDates.length === 0) delete item.skipDates;
+      saveState();
+      renderAll();
+      showToast('Đã khôi phục buổi học.');
+    }
+    function setScheduleRepeatMode(mode) {
+      schedRepeatMode = mode === 'once' ? 'once' : 'weekly';
+      const once = schedRepeatMode === 'once';
+      document.getElementById('schedOnceBox')?.classList.toggle('hidden', !once);
+      document.getElementById('schedDaysWrap')?.classList.toggle('hidden', once);
+      const on = 'py-2 rounded-lg text-xs font-semibold transition-all bg-white dark:bg-[#1e293b] text-blue-600 dark:text-blue-400 shadow-sm';
+      const off = 'py-2 rounded-lg text-xs font-semibold transition-all text-slate-500 dark:text-slate-400';
+      const w = document.getElementById('schedModeWeekly'); if (w) w.className = once ? off : on;
+      const o = document.getElementById('schedModeOnce'); if (o) o.className = once ? on : off;
+      const onceInput = document.getElementById('schedOnceDate');
+      if (onceInput) onceInput.required = once;
+      checkScheduleConflict();
+    }
+
+    // Compute calendar Date objects for Monday..Sunday of the displayed week (offset 0 = tuần này)
+    function getCurrentWeekDatesMap(offset = timetableWeekOffset) {
       const now = new Date();
       const dayOfWeek = now.getDay(); // 0=CN, 1=T2..6=T7
       const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
-      const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToMonday);
+      const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToMonday + offset * 7);
       const map = {};
       DAYS_ORDER.forEach((d, idx) => {
         const dt = new Date(monday);
@@ -3054,13 +3434,18 @@ grant execute on function public.planner_save_data(uuid, text, jsonb, text) to a
       return `
         <div onclick="openScheduleModal('${item.id}')" class="group relative rounded-xl p-2.5 cursor-pointer transition-all duration-150 hover:-translate-y-0.5 hover:shadow-md dark:hover:shadow-black/30" style="background-color: ${bgTint}; border: 1px solid ${borderTint}; border-left: 3.5px solid ${escapeHTML(cat.color)};">
           <!-- Floating Hover Edit/Delete Actions (never pushes time onto 2 lines) -->
-          <div onclick="event.stopPropagation()" class="absolute top-1.5 right-1.5 flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity bg-white/95 dark:bg-[#0f1626]/95 backdrop-blur-sm border border-slate-200/80 dark:border-white/10 rounded-lg p-0.5 shadow-sm z-10">
+          <div onclick="event.stopPropagation()" class="absolute top-1.5 right-1.5 flex items-center gap-1 opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity bg-white/95 dark:bg-[#0f1626]/95 backdrop-blur-sm border border-slate-200/80 dark:border-white/10 rounded-lg p-0.5 shadow-sm z-10">
             ${linkedStu ? `
               <button onclick="openCollectStudentModal('${linkedStu.id}')" class="p-1 rounded-md hover:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 transition-colors" title="Thu học phí — ${escapeHTML(linkedStu.name)}">
                 <i data-lucide="banknote" class="w-3 h-3"></i>
               </button>
               <button onclick="openStudentModal('${linkedStu.id}')" class="p-1 rounded-md hover:bg-indigo-500/15 text-indigo-500 transition-colors" title="Sửa lịch & học phí học sinh">
                 <i data-lucide="graduation-cap" class="w-3 h-3"></i>
+              </button>
+            ` : ''}
+            ${!item.date ? `
+              <button onclick="skipScheduleOnce('${item.id}')" class="p-1 rounded-md hover:bg-amber-500/15 text-slate-500 hover:text-amber-600 dark:hover:text-amber-400 transition-colors" title="Cho nghỉ buổi này (chỉ tuần đang xem)">
+                <i data-lucide="calendar-x" class="w-3 h-3"></i>
               </button>
             ` : ''}
             <button onclick="openScheduleModal('${item.id}')" class="p-1 rounded-md hover:bg-blue-500/15 text-slate-500 hover:text-blue-600 dark:hover:text-blue-400 transition-colors" title="Chỉnh sửa">
@@ -3072,10 +3457,11 @@ grant execute on function public.planner_save_data(uuid, text, jsonb, text) to a
           </div>
 
           <!-- Single-line Non-Wrapping Time Pill -->
-          <div class="flex items-center gap-1.5 mb-1.5 flex-wrap">
+          <div class="flex items-center gap-1.5 mb-1.5 flex-wrap min-h-[44px] lg:min-h-0 pr-44 lg:pr-0">
             <span class="inline-flex items-center gap-1 font-mono tabular-nums text-[11px] font-bold whitespace-nowrap px-1.5 py-0.5 rounded-md bg-white/80 dark:bg-[#070b14]/65 text-slate-700 dark:text-slate-200 border border-slate-200/60 dark:border-white/[0.07]">
               ${escapeHTML(item.start)} – ${escapeHTML(item.end)}
             </span>
+            ${item.date ? `<span class="inline-flex items-center text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-violet-500/15 text-violet-600 dark:text-violet-400 border border-violet-500/30">Một lần</span>` : (item.endDate ? `<span class="inline-flex items-center text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-slate-500/10 text-slate-500 dark:text-slate-400 border border-slate-500/20">Đến ${escapeHTML(formatShortDate(parseDateKey(item.endDate)))}</span>` : '')}
             ${linkedStu && item.isCollectDay ? `
               <span class="inline-flex items-center gap-0.5 text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30" title="Buổi này có lịch thu học phí">
                 Thu HP
@@ -3460,10 +3846,53 @@ grant execute on function public.planner_save_data(uuid, text, jsonb, text) to a
       }
 
       // 2. Filtered schedules & weekly summary badge
+      const weekDates = getCurrentWeekDatesMap();
+      const todayDay = timetableWeekOffset === 0 ? new Date().getDay() : -1;
+
       const filteredSchedules = appState.schedules.filter(s => {
+        if (!isScheduleActiveOn(s, weekDates[Number(s.day)])) return false;
         if (timetableCategoryFilter === 'all') return true;
         return (s.category || 'uncategorized') === timetableCategoryFilter;
       });
+
+      // Nhãn tuần + khung "buổi đã cho nghỉ"
+      const weekLabelEl = document.getElementById('timetableWeekLabel');
+      if (weekLabelEl) {
+        const range = `${formatShortDate(weekDates[1])} – ${formatShortDate(weekDates[0])}`;
+        const tag = timetableWeekOffset === 0 ? 'Tuần này' : timetableWeekOffset === 1 ? 'Tuần sau' : timetableWeekOffset === -1 ? 'Tuần trước' : '';
+        weekLabelEl.textContent = tag ? `${tag} • ${range}` : range;
+      }
+      const skippedBox = document.getElementById('timetableSkippedBox');
+      if (skippedBox) {
+        const skipped = appState.schedules.filter(s => {
+          if (s.date) return false;
+          const dt = weekDates[Number(s.day)];
+          if (!dt || !Array.isArray(s.skipDates) || !s.skipDates.includes(toDateKey(dt))) return false;
+          return timetableCategoryFilter === 'all' || (s.category || 'uncategorized') === timetableCategoryFilter;
+        });
+        if (skipped.length === 0) {
+          skippedBox.classList.add('hidden');
+          skippedBox.innerHTML = '';
+        } else {
+          skippedBox.classList.remove('hidden');
+          skippedBox.innerHTML = `
+            <div class="text-xs font-bold text-amber-700 dark:text-amber-300 flex items-center gap-1.5">
+              <i data-lucide="calendar-x" class="w-3.5 h-3.5"></i> Buổi đã cho nghỉ trong tuần này (${skipped.length})
+            </div>
+            ${skipped.map(s => {
+              const dt = weekDates[Number(s.day)];
+              return `
+                <div class="flex items-center justify-between gap-2 bg-white/70 dark:bg-white/[0.04] rounded-xl px-3 py-2">
+                  <div class="min-w-0 text-xs">
+                    <div class="font-semibold truncate">${escapeHTML(s.title)}</div>
+                    <div class="font-mono text-[11px] text-slate-500 dark:text-slate-400">${escapeHTML(getDayName(Number(s.day)))} ${formatShortDate(dt)} • ${escapeHTML(s.start)} – ${escapeHTML(s.end)}</div>
+                  </div>
+                  <button onclick="restoreScheduleOnce('${s.id}', '${toDateKey(dt)}')" class="shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500 text-slate-950 hover:bg-amber-400">Khôi phục</button>
+                </div>`;
+            }).join('')}
+          `;
+        }
+      }
 
       const totalMinutes = filteredSchedules.reduce((sum, s) => {
         const diff = timeToMinutes(s.end) - timeToMinutes(s.start);
@@ -3474,9 +3903,6 @@ grant execute on function public.planner_save_data(uuid, text, jsonb, text) to a
       if (summaryEl) {
         summaryEl.innerHTML = `<i data-lucide="clock-3" class="w-3 h-3"></i><span>${filteredSchedules.length} buổi • ${totalHoursText} giờ/tuần</span>`;
       }
-
-      const weekDates = getCurrentWeekDatesMap();
-      const todayDay = new Date().getDay();
 
       // 3. Mobile day selector strip
       const mobileSelector = document.getElementById('mobileDaySelector');
@@ -3656,7 +4082,12 @@ grant execute on function public.planner_save_data(uuid, text, jsonb, text) to a
         document.getElementById('schedEnd').value = item.end || '09:30';
         document.getElementById('schedLocation').value = item.location || '';
         document.getElementById('schedNotes').value = item.notes || '';
+        document.getElementById('schedOnceDate').value = item.date || '';
+        document.getElementById('schedRangeStart').value = item.startDate || '';
+        document.getElementById('schedRangeEnd').value = item.endDate || '';
+        schedRepeatMode = item.date ? 'once' : 'weekly';
       } else {
+        schedRepeatMode = 'weekly';
         document.getElementById('scheduleModalTitle').textContent = 'Thêm lịch mới';
         document.getElementById('schedId').value = '';
         selectedScheduleDays = [Number(defaultDay !== null ? defaultDay : new Date().getDay())];
@@ -3665,7 +4096,7 @@ grant execute on function public.planner_save_data(uuid, text, jsonb, text) to a
       }
 
       renderScheduleDayPicker();
-      checkScheduleConflict();
+      setScheduleRepeatMode(schedRepeatMode);
       openModal('scheduleModal');
     }
 
@@ -3675,8 +4106,11 @@ grant execute on function public.planner_save_data(uuid, text, jsonb, text) to a
       const end = document.getElementById('schedEnd').value;
       const alertBox = document.getElementById('schedConflictAlert');
       const alertText = document.getElementById('schedConflictText');
+      const once = schedRepeatMode === 'once';
+      const onceDate = document.getElementById('schedOnceDate').value;
 
-      if (!start || !end || selectedScheduleDays.length === 0) {
+      const days = once ? (onceDate ? [parseDateKey(onceDate).getDay()] : []) : selectedScheduleDays;
+      if (!start || !end || days.length === 0) {
         alertBox.classList.add('hidden');
         return;
       }
@@ -3689,12 +4123,17 @@ grant execute on function public.planner_save_data(uuid, text, jsonb, text) to a
         return;
       }
 
+      const candidate = once
+        ? { date: onceDate }
+        : { startDate: document.getElementById('schedRangeStart').value, endDate: document.getElementById('schedRangeEnd').value };
+
       const conflicts = [];
       DAYS_ORDER.forEach(dayObj => {
-        if (!selectedScheduleDays.includes(dayObj.value)) return;
+        if (!days.includes(dayObj.value)) return;
         const hit = appState.schedules.find(s => {
           if (s.id === id) return false;
           if (Number(s.day) !== dayObj.value) return false;
+          if (!schedulesMayOverlap(candidate, s)) return false;
           const sStart = timeToMinutes(s.start);
           const sEnd = timeToMinutes(s.end);
           return startM < sEnd && endM > sStart;
@@ -3721,23 +4160,62 @@ grant execute on function public.planner_save_data(uuid, text, jsonb, text) to a
       const end = document.getElementById('schedEnd').value;
       const location = document.getElementById('schedLocation').value.trim();
       const notes = document.getElementById('schedNotes').value.trim();
+      const once = schedRepeatMode === 'once';
+      const onceDate = document.getElementById('schedOnceDate').value;
+      const rangeStart = document.getElementById('schedRangeStart').value;
+      const rangeEnd = document.getElementById('schedRangeEnd').value;
 
       if (!title) return;
-      if (selectedScheduleDays.length === 0) {
-        showToast('Vui lòng chọn ít nhất 1 thứ trong tuần!', 'warning');
-        return;
+      if (once) {
+        if (!onceDate) {
+          showToast('Vui lòng chọn ngày diễn ra!', 'warning');
+          return;
+        }
+      } else {
+        if (selectedScheduleDays.length === 0) {
+          showToast('Vui lòng chọn ít nhất 1 thứ trong tuần!', 'warning');
+          return;
+        }
+        if (rangeStart && rangeEnd && rangeEnd < rangeStart) {
+          showToast('Ngày kết thúc phải sau ngày bắt đầu!', 'warning');
+          return;
+        }
       }
       if (timeToMinutes(end) <= timeToMinutes(start)) {
         showToast('Giờ kết thúc phải sau giờ bắt đầu!', 'warning');
         return;
       }
 
+      // Trường lặp/khoảng ngày áp dụng cho lịch
+      const recurrence = once
+        ? { date: onceDate }
+        : { ...(rangeStart ? { startDate: rangeStart } : {}), ...(rangeEnd ? { endDate: rangeEnd } : {}) };
+
       if (id) {
         const idx = appState.schedules.findIndex(s => s.id === id);
         if (idx !== -1) {
-          appState.schedules[idx] = { id, title, day: selectedScheduleDays[0], category, start, end, location, notes };
+          const old = appState.schedules[idx];
+          const next = { ...old, title, category, start, end, location, notes };
+          delete next.date; delete next.startDate; delete next.endDate;
+          if (once) delete next.skipDates;
+          next.day = once ? parseDateKey(onceDate).getDay() : selectedScheduleDays[0];
+          Object.assign(next, recurrence);
+          appState.schedules[idx] = next;
         }
         showToast('Đã cập nhật lịch!');
+      } else if (once) {
+        appState.schedules.push({
+          id: `sched_${Date.now()}_0`,
+          title,
+          day: parseDateKey(onceDate).getDay(),
+          category,
+          start,
+          end,
+          location,
+          notes,
+          ...recurrence,
+        });
+        showToast('Đã thêm lịch một lần!');
       } else {
         const orderedDays = DAYS_ORDER.map(d => d.value).filter(v => selectedScheduleDays.includes(v));
         const baseTs = Date.now();
@@ -3751,6 +4229,7 @@ grant execute on function public.planner_save_data(uuid, text, jsonb, text) to a
             end,
             location,
             notes,
+            ...recurrence,
           });
         });
         if (orderedDays.length > 1) {
@@ -4771,11 +5250,11 @@ grant execute on function public.planner_save_data(uuid, text, jsonb, text) to a
                         ${tx.notes ? `<span class="truncate max-w-[160px]">• ${escapeHTML(tx.notes)}</span>` : ''}
                       </div>
                     </div>
-                    <div class="text-right shrink-0">
+                    <div onclick="openFinanceModal('${tx.id}')" class="text-right shrink-0 cursor-pointer">
                       <div class="font-mono tabular-nums text-sm font-bold ${isInc ? 'text-emerald-500' : 'text-rose-500'}">
                         ${isInc ? '+' : '-'}${formatVND(tx.amount)}
                       </div>
-                      <div class="flex items-center justify-end gap-1 mt-0.5 opacity-80 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+                      <div class="hidden sm:flex items-center justify-end gap-1 mt-0.5 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
                         <button onclick="openFinanceModal('${tx.id}')" class="p-1 rounded hover:bg-slate-200 dark:hover:bg-white/10 text-slate-400 hover:text-blue-500" title="Sửa">
                           <i data-lucide="pencil" class="w-3 h-3"></i>
                         </button>
@@ -4784,6 +5263,9 @@ grant execute on function public.planner_save_data(uuid, text, jsonb, text) to a
                         </button>
                       </div>
                     </div>
+                    <button onclick="confirmDeleteTransaction('${tx.id}')" class="sm:hidden -mr-1 w-10 h-10 shrink-0 flex items-center justify-center rounded-xl text-slate-400 active:bg-rose-500/15 active:text-rose-500" aria-label="Xóa giao dịch">
+                      <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
                   </div>
                 `;
               }).join('');
@@ -7529,6 +8011,29 @@ grant execute on function public.planner_save_data(uuid, text, jsonb, text) to a
       showToast(checked ? 'Đã bật Tự động đồng bộ.' : 'Đã tắt Tự động đồng bộ.', 'info');
     }
 
+    // Chuyển Headers/Request thành đối tượng thường trước khi gọi fetch.
+    // Tránh lỗi "DataCloneError: Headers object could not be cloned" khi chạy trong khung xem trước (iframe/preview).
+    function sbSafeFetch(input, init) {
+      try {
+        if (init && init.headers && typeof init.headers.forEach === 'function' && !Array.isArray(init.headers)) {
+          const plain = {};
+          init.headers.forEach((value, key) => { plain[key] = value; });
+          init = { ...init, headers: plain };
+        }
+        if (typeof Request !== 'undefined' && input instanceof Request) {
+          const plain = {};
+          input.headers.forEach((value, key) => { plain[key] = value; });
+          return input.clone().text().then(body => fetch(input.url, {
+            method: input.method, headers: plain,
+            body: ['GET', 'HEAD'].includes(input.method) ? undefined : body,
+            ...(init || {}),
+          }));
+        }
+      } catch (e) { /* dùng fetch gốc nếu có lỗi */ }
+      return fetch(input, init);
+    }
+    const SB_CLIENT_OPTIONS = { global: { fetch: sbSafeFetch } };
+
     async function saveSupabaseProjectSettings() {
       const url = document.getElementById('sbUrlInput').value.trim();
       const anonKey = document.getElementById('sbKeyInput').value.trim();
@@ -7539,7 +8044,7 @@ grant execute on function public.planner_save_data(uuid, text, jsonb, text) to a
       sbConfig.url = url;
       sbConfig.anonKey = anonKey;
       saveSupabaseConfig();
-      sbClient = window.supabase.createClient(sbConfig.url, sbConfig.anonKey);
+      sbClient = window.supabase.createClient(sbConfig.url, sbConfig.anonKey, SB_CLIENT_OPTIONS);
       closeModal('supabaseModal');
       exitAppToAuthGate();
       showToast('Đã lưu cấu hình dự án Supabase. Vui lòng đăng nhập lại.', 'info');
@@ -7554,7 +8059,7 @@ grant execute on function public.planner_save_data(uuid, text, jsonb, text) to a
         return;
       }
       try {
-        sbClient = window.supabase.createClient(sbConfig.url, sbConfig.anonKey);
+        sbClient = window.supabase.createClient(sbConfig.url, sbConfig.anonKey, SB_CLIENT_OPTIONS);
         const saved = loadSavedSession();
         if (!saved) {
           showAuthGateCard();
