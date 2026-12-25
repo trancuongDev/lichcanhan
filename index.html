@@ -1945,14 +1945,20 @@
           </div>
           <div id="stuStudyDaysPicker" class="grid grid-cols-7 gap-1.5"></div>
 
+          <label class="flex items-center gap-2 text-xs font-semibold cursor-pointer">
+            <input type="checkbox" id="stuCustomTimes" onchange="renderStudentDayTimes()" class="w-4 h-4 accent-blue-600" />
+            Chỉnh giờ riêng cho từng thứ
+          </label>
+          <div id="stuDayTimesWrap" class="hidden space-y-1.5"></div>
+
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
             <div>
               <label class="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">Giờ bắt đầu</label>
-              <input type="time" id="stuStartTime" class="w-full font-mono bg-white dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500/40" />
+              <input type="time" id="stuStartTime" oninput="renderStudentDayTimes()" class="w-full font-mono bg-white dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500/40" />
             </div>
             <div>
               <label class="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">Giờ kết thúc</label>
-              <input type="time" id="stuEndTime" class="w-full font-mono bg-white dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500/40" />
+              <input type="time" id="stuEndTime" oninput="renderStudentDayTimes()" class="w-full font-mono bg-white dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500/40" />
             </div>
             <div>
               <label class="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">Thu định kỳ mỗi mấy buổi</label>
@@ -5529,6 +5535,48 @@ grant execute on function public.planner_save_data(uuid, text, jsonb, text) to a
       }).join('');
     }
 
+    let selectedStudentDayTimes = {};
+
+    function renderStudentDayTimes() {
+      const wrap = document.getElementById('stuDayTimesWrap');
+      const on = document.getElementById('stuCustomTimes').checked;
+      wrap.classList.toggle('hidden', !on);
+      if (!on) return;
+      const common = { start: document.getElementById('stuStartTime').value, end: document.getElementById('stuEndTime').value };
+      const cls = 'min-w-0 flex-1 font-mono bg-white dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700 rounded-xl px-2 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500/40';
+      const rows = DAYS_ORDER.filter(d => selectedStudentStudyDays.includes(d.value)).map(d => {
+        const own = selectedStudentDayTimes[d.value] || {};
+        const input = (key, label) => `<input type="time" aria-label="${label} ${d.full}" value="${own[key] || common[key]}" onchange="setStudentDayTime(${d.value}, '${key}', this.value)" class="${cls}" />`;
+        return `<div class="flex items-center gap-2"><span class="w-8 text-xs font-bold text-blue-600">${d.short}</span>${input('start', 'Giờ bắt đầu')}<span class="text-slate-400">–</span>${input('end', 'Giờ kết thúc')}</div>`;
+      });
+      wrap.innerHTML = rows.join('') || '<p class="text-xs text-slate-400">Hãy chọn thứ học ở trên trước.</p>';
+    }
+
+    function setStudentDayTime(day, key, value) {
+      selectedStudentDayTimes[day] = { ...selectedStudentDayTimes[day], [key]: value };
+    }
+
+    // Giờ của một thứ: giờ riêng nếu có, không thì giờ chung
+    function getStudentDayTime(stu, day) {
+      const own = (stu.dayTimes || {})[day] || {};
+      const legacy = parseLegacyStudyTime(stu.dayTimes && Object.keys(stu.dayTimes).length ? '' : stu.studyTime);
+      return { start: own.start || stu.studyStart || legacy.start, end: own.end || stu.studyEnd || legacy.end };
+    }
+
+    function formatStudentTimeLabel(stu) {
+      const groups = {};
+      DAYS_ORDER.filter(d => (stu.studyDays || []).includes(d.value)).forEach(d => {
+        const t = getStudentDayTime(stu, d.value);
+        if (!t.start) return;
+        const key = t.end ? `${t.start} - ${t.end}` : t.start;
+        (groups[key] = groups[key] || []).push(d.short);
+      });
+      const keys = Object.keys(groups);
+      if (keys.length > 1) return keys.map(k => `${groups[k].join(', ')}: ${k}`).join('; ');
+      if (keys.length === 1) return keys[0];
+      return stu.studyStart && stu.studyEnd ? `${stu.studyStart} - ${stu.studyEnd}` : (stu.studyStart || '');
+    }
+
     function toggleStudentStudyDay(dayVal) {
       const num = Number(dayVal);
       if (selectedStudentStudyDays.includes(num)) {
@@ -5537,11 +5585,13 @@ grant execute on function public.planner_save_data(uuid, text, jsonb, text) to a
         selectedStudentStudyDays.push(num);
       }
       renderStudentStudyDaysPicker();
+      renderStudentDayTimes();
     }
 
     function applyStudentStudyDaysPreset(daysArr) {
       selectedStudentStudyDays = [...daysArr];
       renderStudentStudyDaysPicker();
+      renderStudentDayTimes();
     }
 
     function updateCollectDateWeekday() {
@@ -5591,14 +5641,8 @@ grant execute on function public.planner_save_data(uuid, text, jsonb, text) to a
 
       if (!stu.syncToTimetable) return 0;
 
-      const parsedFallback = parseLegacyStudyTime(stu.studyTime);
-      const start = stu.studyStart || parsedFallback.start;
-      const end = stu.studyEnd || parsedFallback.end;
       const days = Array.isArray(stu.studyDays) ? stu.studyDays : [];
-
-      if (days.length === 0 || !start || !end || timeToMinutes(end) <= timeToMinutes(start)) {
-        return 0;
-      }
+      if (days.length === 0) return 0;
 
       const rateLabel = `${formatVND(stu.rate)}/${stu.billingType === 'monthly' ? 'tháng' : 'buổi'}`;
       const collectLabel = `${getCollectDayLabel(stu.collectDay)} (${stu.collectSessionSlot || 'Buổi tối'})`;
@@ -5610,6 +5654,8 @@ grant execute on function public.planner_save_data(uuid, text, jsonb, text) to a
       let created = 0;
       DAYS_ORDER.forEach(dayObj => {
         if (!days.includes(dayObj.value)) return;
+        const { start, end } = getStudentDayTime(stu, dayObj.value);
+        if (!start || !end || timeToMinutes(end) <= timeToMinutes(start)) return;
         const isCollectDay = stu.collectDay === 'each_session' || String(stu.collectDay) === String(dayObj.value);
         appState.schedules.push({
           id: `sched_stu_${stu.id}_${dayObj.value}`,
@@ -5631,17 +5677,16 @@ grant execute on function public.planner_save_data(uuid, text, jsonb, text) to a
     function quickSyncStudentToTimetable(studentId) {
       const stu = (appState.students || []).find(s => s.id === studentId);
       if (!stu) return;
-      const parsed = parseLegacyStudyTime(stu.studyTime);
-      const start = stu.studyStart || parsed.start;
-      const end = stu.studyEnd || parsed.end;
-      if (!Array.isArray(stu.studyDays) || stu.studyDays.length === 0 || !start || !end) {
+      const days = Array.isArray(stu.studyDays) ? stu.studyDays : [];
+      if (days.length === 0 || days.some(d => { const t = getStudentDayTime(stu, d); return !t.start || !t.end; })) {
         openStudentModal(stu.id);
         showToast('Hãy chọn Thứ học và Giờ bắt đầu – kết thúc để đưa lên Thời khóa biểu!', 'info');
         return;
       }
-      stu.studyStart = start;
-      stu.studyEnd = end;
-      stu.studyTime = `${start} - ${end}`;
+      const parsed = parseLegacyStudyTime(stu.dayTimes && Object.keys(stu.dayTimes).length ? '' : stu.studyTime);
+      stu.studyStart = stu.studyStart || parsed.start;
+      stu.studyEnd = stu.studyEnd || parsed.end;
+      stu.studyTime = formatStudentTimeLabel(stu);
       stu.syncToTimetable = true;
       if (!stu.syncCategory) stu.syncCategory = findDefaultTeachingCategoryId();
       const count = syncStudentToTimetable(stu);
@@ -5671,6 +5716,8 @@ grant execute on function public.planner_save_data(uuid, text, jsonb, text) to a
         selectedStudentStudyDays = Array.isArray(stu.studyDays) ? [...stu.studyDays] : [];
         document.getElementById('stuStartTime').value = startVal;
         document.getElementById('stuEndTime').value = endVal;
+        selectedStudentDayTimes = JSON.parse(JSON.stringify(stu.dayTimes || {}));
+        document.getElementById('stuCustomTimes').checked = Object.keys(selectedStudentDayTimes).length > 0;
         document.getElementById('stuCollectDay').value = stu.collectDay || 'each_session';
         document.getElementById('stuCollectSessionSlot').value = stu.collectSessionSlot || 'Buổi tối';
         document.getElementById('stuCollectCycle').value = String(stu.collectCycle ?? 1);
@@ -5692,6 +5739,7 @@ grant execute on function public.planner_save_data(uuid, text, jsonb, text) to a
         selectedStudentStudyDays = [];
         document.getElementById('stuStartTime').value = '18:30';
         document.getElementById('stuEndTime').value = '20:00';
+        selectedStudentDayTimes = {};
         document.getElementById('stuCollectDay').value = 'each_session';
         document.getElementById('stuCollectSessionSlot').value = 'Buổi tối';
         document.getElementById('stuCollectCycle').value = '1';
@@ -5705,10 +5753,37 @@ grant execute on function public.planner_save_data(uuid, text, jsonb, text) to a
         document.getElementById('stuMonthlyNote').value = '';
       }
       renderStudentStudyDaysPicker();
+      renderStudentDayTimes();
       toggleStudentSyncOptions();
       updateStudentRateLabel();
       openModal('studentModal');
     }
+
+    // Các buổi của học sinh đang lưu bị đè giờ với lịch cá nhân hoặc học sinh khác
+    function findStudentConflicts(draft) {
+      const today = toDateKey(new Date());
+      const others = (appState.schedules || []).filter(s =>
+        (!draft.id || s.linkedStudentId !== draft.id)
+        && !(s.date && s.date < today) && !(s.endDate && s.endDate < today));
+      // Học sinh khác chưa đưa lên Thời khóa biểu vẫn phải được so
+      (appState.students || []).filter(x => x.id !== draft.id && !x.syncToTimetable).forEach(x => {
+        (x.studyDays || []).forEach(day => others.push({ day, title: `Dạy ${x.name}`, ...getStudentDayTime(x, day) }));
+      });
+      const found = [];
+      DAYS_ORDER.filter(d => draft.studyDays.includes(d.value)).forEach(d => {
+        const t = getStudentDayTime(draft, d.value);
+        if (!t.start || !t.end) return;
+        others.forEach(o => {
+          if (Number(o.day) !== d.value || !o.start || !o.end) return;
+          if (timeToMinutes(t.start) < timeToMinutes(o.end) && timeToMinutes(o.start) < timeToMinutes(t.end)) {
+            found.push(`${d.short}${o.date ? ' (' + o.date.split('-').reverse().join('/') + ')' : ''}: ${o.title} (${o.start} - ${o.end})`);
+          }
+        });
+      });
+      return found;
+    }
+
+    let allowStudentConflict = false;
 
     function saveStudentItem(e) {
       e.preventDefault();
@@ -5721,7 +5796,16 @@ grant execute on function public.planner_save_data(uuid, text, jsonb, text) to a
       const studyDays = DAYS_ORDER.map(d => d.value).filter(v => selectedStudentStudyDays.includes(v));
       const studyStart = document.getElementById('stuStartTime').value || '';
       const studyEnd = document.getElementById('stuEndTime').value || '';
-      const studyTime = studyStart && studyEnd ? `${studyStart} - ${studyEnd}` : (studyStart || '');
+      const dayTimes = {};
+      if (document.getElementById('stuCustomTimes').checked) {
+        studyDays.forEach(d => {
+          const own = selectedStudentDayTimes[d] || {};
+          const start = own.start || studyStart;
+          const end = own.end || studyEnd;
+          if (start !== studyStart || end !== studyEnd) dayTimes[d] = { start, end };
+        });
+      }
+      const studyTime = formatStudentTimeLabel({ studyDays, studyStart, studyEnd, dayTimes });
       const collectDay = document.getElementById('stuCollectDay').value || 'each_session';
       const collectSessionSlot = document.getElementById('stuCollectSessionSlot').value || 'Buổi tối';
       const collectCycle = Math.max(0, parseInt(document.getElementById('stuCollectCycle').value, 10) || 0);
@@ -5739,9 +5823,28 @@ grant execute on function public.planner_save_data(uuid, text, jsonb, text) to a
         showToast('Vui lòng nhập mức học phí lớn hơn 0!', 'warning');
         return;
       }
+      const badDay = DAYS_ORDER.find(d => dayTimes[d.value] && dayTimes[d.value].start && dayTimes[d.value].end
+        && timeToMinutes(dayTimes[d.value].end) <= timeToMinutes(dayTimes[d.value].start));
+      if (badDay) {
+        showToast(`${badDay.full}: giờ kết thúc phải sau giờ bắt đầu!`, 'warning');
+        return;
+      }
       if (studyStart && studyEnd && timeToMinutes(studyEnd) <= timeToMinutes(studyStart)) {
         showToast('Giờ kết thúc buổi học phải sau giờ bắt đầu!', 'warning');
         return;
+      }
+
+      if (!allowStudentConflict) {
+        const conflicts = findStudentConflicts({ id, studyDays, studyStart, studyEnd, dayTimes });
+        if (conflicts.length) {
+          const more = conflicts.length > 5 ? ` và ${conflicts.length - 5} buổi khác` : '';
+          showConfirm('Trùng lịch, vẫn lưu?', conflicts.slice(0, 5).join('; ') + more, () => {
+            allowStudentConflict = true;
+            saveStudentItem({ preventDefault() {} });
+            allowStudentConflict = false;
+          });
+          return;
+        }
       }
 
       let savedStu = null;
@@ -5756,6 +5859,7 @@ grant execute on function public.planner_save_data(uuid, text, jsonb, text) to a
           stu.studyStart = studyStart;
           stu.studyEnd = studyEnd;
           stu.studyTime = studyTime;
+          stu.dayTimes = dayTimes;
           stu.collectDay = collectDay;
           stu.collectSessionSlot = collectSessionSlot;
           stu.collectCycle = collectCycle;
@@ -5782,6 +5886,7 @@ grant execute on function public.planner_save_data(uuid, text, jsonb, text) to a
           studyStart,
           studyEnd,
           studyTime,
+          dayTimes,
           collectDay,
           collectSessionSlot,
           collectCycle,
